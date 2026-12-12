@@ -346,6 +346,43 @@ itibarıyla alınmıştır. Oyun bir **simülasyondur**: oyundaki olaylar, sözl
 gerçek kişilerin görüşlerini ya da gelecekteki davranışlarını yansıtmaz. Rakip partilerin iddiaları ve sosyal
 medya paylaşımları liderlerin ağzından değil, parti sözcüleri ve basın birimleri adına yazılır.
 
+## Devlet modu (1. aşama)
+
+"Yeni oyun" artık iki tür sorar: **Seçim** (yukarıda anlatılan parti oyunu) ve **Devlet**. Devlet modunda dünyadaki
+herhangi bir ülkenin başına geçersin (Türkiye önerilir) ve haritadaki bütün eyalet ve iller gerçek birer bölge olur.
+Liderler kurgusaldır: oyuncu kendi devlet başkanını yaratır, öteki ülkeler yalnızca "X Hükümeti" adıyla yer alır.
+Savaş soyut bir cephe ve birlik oyunudur; sivillere yönelik eylem, vahşet ya da kitle imha silahı yoktur, haberler
+tarafsız dille yazılır.
+
+- **Kurulum:** ülke seçimi (arama ya da öne çıkan 12 ülke; GSYİH, nüfus, asker ve güç sınıfı), liderin adı ve
+  görünüşü, yönetim biçimi (parlamenter demokrasi: savaşa Meclis tezkeresiyle girilir; güçlü merkezî yönetim:
+  tezkere yok ama her savaş istikrarı daha çok sarsar) ve harita rengi.
+- **Bölgeler:** her bölgenin sahibi ve denetleyeni, nüfusu, kalkınması, vergisi ve arazisi (ova, orman, tepelik,
+  dağlık, çöl, tundra) vardır. Arazi savunmayı ve yürüyüş süresini etkiler. Komşuluklar kara sınırlarından, yakın
+  kıyılar arasında da deniz bağlantılarından çıkarılır (`tools/build_komsu.js`).
+- **Ekonomi:** Ülke sekmesinde aylık denge (vergi, bağlı yönetimlerin haracı, ordu ve bina bakımı, savaş
+  gideri) görünür; vergi oranı düşük, normal ya da yüksek seçilir ve istikrarı etkiler.
+- **Binalar:** fabrika (vergi +%50), kışla (asker toplama ve insan gücü), tahkimat (savunma 1,4 kat, işgal iki kat
+  uzun) ve altyapı (kalkınma, hızlı yürüyüş, ikmal). Binalar zamanla yapılır ve aylık bakım ister.
+- **Ordu:** 10 binlik tümenler başkentte ya da kışlası olan bölgede 30 günde toplanır. Haritada birliğin rozetine
+  dokunup bir bölgeye dokununca birlik en kısa yoldan yürür. Birlik seçiliyken öteki dost rozetler soluklaşır ve
+  dokunuşu alttaki bölgeye bırakır, emir verilince seçim bırakılır. Birlikler bölünür, birleşir, terhis edilir; moral,
+  ikmal ve insan gücü havuzu vardır. Düşman bölgesinde kalan birlik orayı kuşatır, kuşatma çubuğu dolunca bölge işgal
+  edilir. Muharebeler haritada simgeyle gösterilir.
+- **Savaş:** gerekçe seçilir (toprakları geri alma, toprak talebi, saldırıya karşılık ya da gerekçesiz). Toprak
+  talebi birkaç ayda hazırlanır. Demokraside Meclis'te 600 sandalyelik canlı bir tezkere oylaması yapılır. Savaş
+  skoru işgal edilen topraklardan ve muharebelerden oluşur. Savaş yorgunluğu istikrarı ve parayı yer.
+- **Barış masası:** bölge ilhakı, tazminat, bağlı yönetim kurma ve ilhak edilmiş ulusları serbest bırakma; her
+  maddenin skor bedeli vardır, karşı taraf yalnızca kaldırabileceği bir anlaşmayı kabul eder. Yapay zekâ da durum
+  kötüleşince barış teklif eder, beyaz barış ya da teslim önerir.
+- **Yapay zekâ ülkeleri** ordularını cepheye yığar, zayıf bölgeleri hedef alır ve fırsat bulunca savaş açar.
+- **Arayüz:** Bölge, Ordu, Savaş, Ülke, Dünya ve Haber sekmeleri; Siyasi, Arazi, Kalkınma ve İlişkiler harita
+  görünümleri; işgal edilen bölgeler taranır. Zaman durdur / 1× / 2× / 3× / 5× hızla akar. Yatay telefonda birlik
+  seçilince kitap kapanır ve haritanın altında birliğin adıyla küçük bir şerit çıkar. Kayıt ayrı tutulur ("Devam
+  et" en son oynanan oyunu açar).
+
+Sonraki aşamalar (deniz ve hava kuvvetleri, ittifaklar, ticaret ve teknoloji gibi) henüz yoktur.
+
 ## Dosyalar
 
 | Dosya | İçerik |
@@ -394,7 +431,13 @@ medya paylaşımları liderlerin ağzından değil, parti sözcüleri ve basın 
 | `js/sayfa.js` | Kaydırmasız arayüz: taşan panel ve pencereleri küçültür ya da sayfalara böler, sayfa çubuğu ve hareketleri |
 | `js/zaman.js` | Zaman akışı: gün gün ilerleyen takvim, durdur / 1× / 2× / 3× / 5× hız, bekleme kuralları, klavye kısayolları |
 | `js/pencere.js` | Menü penceresi: başlık, bölüm listesi ve bölümler arası geçiş |
-| `js/creator.js` | Karakter ve parti oluşturma |
+| `js/creator.js` | Karakter ve parti oluşturma (Devlet modunda ülke, lider ve yönetim adımları) |
+| `js/komsu.js` | Devlet modu bölge komşulukları, deniz bağlantıları ve arazi türleri (`tools/build_komsu.js` ile üretildi; gerektiğinde yüklenir) |
+| `js/devlet-veri.js` | Devlet modu verileri: ülke ekonomileri, arazi, yönetim biçimleri, binalar, savaş gerekçeleri |
+| `js/devlet.js` | Devlet modu durumu: bölge sahipliği, ekonomi, binalar, insan gücü, kayıt |
+| `js/ordu.js` | Birlikler, yol bulma, yürüyüş, muharebe, kuşatma ve işgal, yapay zekâ orduları |
+| `js/savas.js` | Savaş ilanı, Meclis tezkeresi, savaş skoru ve yorgunluğu, barış masası, yapay zekâ teklifleri |
+| `js/devlet-ui.js` | Devlet modu arayüzü: mod seçimi, kurucu adımları, harita katmanları, sekmeler, savaş ve barış pencereleri |
 | `js/election.js` | Seçim gecesi ekranları, sandık sayacı, zafer balkonu ve boş salon sahneleri |
 | `js/avatar.js`, `js/flag.js`, `js/scene.js`, `js/map.js` | Çizim katmanları |
 
