@@ -6,35 +6,35 @@
 /* ---------- gerekçe ve koşullar ---------- */
 function dvCBs(t) {
   const L = [];
-  if (dvOwned(t).some((p) => DVK.base[p] === S.me)) L.push("geri");
-  if (Object.keys(S.clm).some((k) => S.clm[k] === 0 && dvOwner(+k) === t)) L.push("talep");
-  if (S.hostile && S.hostile[t] !== undefined && S.turn - S.hostile[t] <= 36) L.push("karsilik");
+  if (dvOwned(t).some((p) => DVK.base[p] === DS.me)) L.push("geri");
+  if (Object.keys(DS.clm).some((k) => DS.clm[k] === 0 && dvOwner(+k) === t)) L.push("talep");
+  if (DS.hostile && DS.hostile[t] !== undefined && S.turn - DS.hostile[t] <= 36) L.push("karsilik");
   L.push("yok");
   return L;
 }
 function dvCanDeclare(t) {
-  if (!t || t === S.me || !dvAlive(t)) return { ok: false, why: "Bu ülkeye savaş açılamaz." };
-  if (S.sub[t] === S.me) return { ok: false, why: "Kukla hükümetine savaş açamazsın." };
-  if (S.sub[S.me]) return { ok: false, why: "Bağımsız değilsin." };
-  if (dvAtWar(S.me, t)) return { ok: false, why: "Zaten savaştasınız." };
-  if (S.truce[t] !== undefined && S.truce[t] > S.turn) return { ok: false, why: `Ateşkes sürüyor: ${S.truce[t] - S.turn} ay.` };
-  if (!dvNeighbors(S.me).includes(t) && !Object.keys(S.sub).some((c) => S.sub[c] === S.me && dvNeighbors(c).includes(t))) return { ok: false, why: "Sınırın ya da boğaz geçişin yok: kara ordusu ulaşamaz." };
-  if (DV_GOV[S.gov].tez && S.tez[t] !== undefined && S.turn - S.tez[t] < DV_TEZ_WAIT) return { ok: false, why: `Tezkere reddedildi; ${DV_TEZ_WAIT - (S.turn - S.tez[t])} ay sonra yeniden sunulabilir.` };
+  if (!t || t === DS.me || !dvAlive(t)) return { ok: false, why: "Bu ülkeye savaş açılamaz." };
+  if (DS.sub[t] === DS.me) return { ok: false, why: "Kukla hükümetine savaş açamazsın." };
+  if (DS.sub[DS.me]) return { ok: false, why: "Bağımsız değilsin." };
+  if (dvAtWar(DS.me, t)) return { ok: false, why: "Zaten savaştasınız." };
+  if (DS.truce[t] !== undefined && DS.truce[t] > S.turn) return { ok: false, why: `Ateşkes sürüyor: ${DS.truce[t] - S.turn} ay.` };
+  if (!dvNeighbors(DS.me).includes(t) && !Object.keys(DS.sub).some((c) => DS.sub[c] === DS.me && dvNeighbors(c).includes(t))) return { ok: false, why: "Sınırın ya da boğaz geçişin yok: kara ordusu ulaşamaz." };
+  if (DV_GOV[DS.gov].tez && DS.tez[t] !== undefined && S.turn - DS.tez[t] < DV_TEZ_WAIT) return { ok: false, why: `Tezkere reddedildi; ${DV_TEZ_WAIT - (S.turn - DS.tez[t])} ay sonra yeniden sunulabilir.` };
   return { ok: true };
 }
 /* ordunun kâğıt üstündeki gücü (savaşta değilken yapay zekâ ordusu soyuttur) */
 function dvArmyPow(c) {
-  const us = S.units.filter((u) => u.o === c);
+  const us = DS.units.filter((u) => u.o === c);
   if (us.length) return us.reduce((t, u) => t + dvPower(u), 0);
-  const A = S.ai[c], mil = A && A.mil !== undefined ? A.mil : dvCS(c).mil;
+  const A = DS.ai[c], mil = A && A.mil !== undefined ? A.mil : dvCS(c).mil;
   return mil * dvCS(c).q * (dvAlive(c) ? Math.min(1, dvValOf(c) / Math.max(0.1, dvValOf0(c))) : 0);
 }
 function dvValOf0(c) { const o = DVK.off[c]; if (o === undefined) return dvValOf(c) || 1; let v = 0; for (let i = 0; i < DVK.cnt[c]; i++) v += DVK.V[o + i]; return v || 1; }
-function dvSidePow(c) { let t = dvArmyPow(c); for (const s in S.sub) if (S.sub[s] === c) t += dvArmyPow(s); return t; }
+function dvSidePow(c) { let t = dvArmyPow(c); for (const s in DS.sub) if (DS.sub[s] === c) t += dvArmyPow(s); return t; }
 /* tezkerenin geçme olasılığı */
 function dvTezOdds(t, cb) {
-  const C = DV_CB[cb] || DV_CB.yok, r = dvRel(t), ratio = dvSidePow(S.me) / Math.max(1, dvSidePow(t));
-  return clamp(C.sup + (S.stab - 50) / 250 - S.ww / 160 + clamp((ratio - 1) * 0.08, -0.14, 0.14) + (r < -40 ? 0.08 : r > 40 ? -0.1 : 0), 0.03, 0.97);
+  const C = DV_CB[cb] || DV_CB.yok, r = dvRel(t), ratio = dvSidePow(DS.me) / Math.max(1, dvSidePow(t));
+  return clamp(C.sup + (DS.stab - 50) / 250 - DS.ww / 160 + clamp((ratio - 1) * 0.08, -0.14, 0.14) + (r < -40 ? 0.08 : r > 40 ? -0.1 : 0), 0.03, 0.97);
 }
 /* Meclis oylaması: 600 sandalye */
 function dvVote(t, cb) {
@@ -45,45 +45,45 @@ function dvVote(t, cb) {
 }
 
 /* ---------- savaş ilanı ---------- */
-function dvWarSide(c) { const L = [c]; for (const s in S.sub) if (S.sub[s] === c && dvAlive(s)) L.push(s); return L; }
+function dvWarSide(c) { const L = [c]; for (const s in DS.sub) if (DS.sub[s] === c && dvAlive(s)) L.push(s); return L; }
 function dvStartWar(att, t, cb) {
   const a = dvWarSide(att), d = dvWarSide(t);
-  const ov = S.sub[t]; if (ov && ov !== att && dvAlive(ov) && !d.includes(ov)) d.push(ov);
-  const w = { id: S.wid++, a, d, cb, t0: S.turn, bs: 0, btl: 0, l: {}, tgt: t, att };
-  S.wars.push(w);
+  const ov = DS.sub[t]; if (ov && ov !== att && dvAlive(ov) && !d.includes(ov)) d.push(ov);
+  const w = { id: DS.wid++, a, d, cb, t0: S.turn, bs: 0, btl: 0, l: {}, tgt: t, att };
+  DS.wars.push(w);
   for (const c of a.concat(d)) {
-    if (c === S.me) continue;
-    const CS = dvCS(c), A = S.ai[c] || (S.ai[c] = {});
+    if (c === DS.me) continue;
+    const CS = dvCS(c), A = DS.ai[c] || (DS.ai[c] = {});
     if (A.mil === undefined) A.mil = CS.mil;
     A.mx = dvMpMax(c); if (A.mp === undefined) A.mp = A.mx * 0.5;
     A.ww = A.ww || 0;
-    if (!S.units.some((u) => u.o === c)) dvSpawnArmy(c, Math.max(2, A.mil * 0.85), dvEnemies(c));
+    if (!DS.units.some((u) => u.o === c)) dvSpawnArmy(c, Math.max(2, A.mil * 0.85), dvEnemies(c));
   }
   return w;
 }
 function dvDeclare(t, cb) {
-  const C = DV_CB[cb] || DV_CB.yok, gov = DV_GOV[S.gov];
-  const w = dvStartWar(S.me, t, cb);
-  S.stab = clamp(S.stab + C.stab - (gov.tez ? 0 : 5), 0, 100);
+  const C = DV_CB[cb] || DV_CB.yok, gov = DV_GOV[DS.gov];
+  const w = dvStartWar(DS.me, t, cb);
+  DS.stab = clamp(DS.stab + C.stab - (gov.tez ? 0 : 5), 0, 100);
   dvRelAdd(t, -45);
   const nb = new Set(dvNeighbors(t));
-  for (const c of nb) if (c !== S.me) dvRelAdd(c, C.rel / 2 - (gov.tez ? 0 : 4));
-  if (C.rel <= -20) for (const g of WORLD_GEO.countries) if (!nb.has(g.id) && g.id !== S.me && g.id !== t) dvRelAdd(g.id, C.rel / 5);
+  for (const c of nb) if (c !== DS.me) dvRelAdd(c, C.rel / 2 - (gov.tez ? 0 : 4));
+  if (C.rel <= -20) for (const g of WORLD_GEO.countries) if (!nb.has(g.id) && g.id !== DS.me && g.id !== t) dvRelAdd(g.id, C.rel / 5);
   dvNews(`${dvGovName(t)}'ne savaş ilan edildi. Gerekçe: ${C.n.toLocaleLowerCase("tr")}.`, "savas", t);
   return w;
 }
 /* yapay zekânın oyuncuya savaş açması (ilişki çok kötü, güç üstünlüğü varsa; seyrek) */
 function dvAIWarCheck() {
   if (S.turn < 6) return;
-  for (const c of dvNeighbors(S.me)) {
-    if (c === S.me || S.sub[c] || dvAtWar(S.me, c) || !dvAlive(c) || DV_PARENT[c]) continue;
-    if (S.truce[c] !== undefined && S.truce[c] > S.turn) continue;
+  for (const c of dvNeighbors(DS.me)) {
+    if (c === DS.me || DS.sub[c] || dvAtWar(DS.me, c) || !dvAlive(c) || DV_PARENT[c]) continue;
+    if (DS.truce[c] !== undefined && DS.truce[c] > S.turn) continue;
     if (dvRel(c) > -50 || dvWarsOf(c).length) continue;
-    const ratio = dvSidePow(c) / Math.max(1, dvSidePow(S.me));
+    const ratio = dvSidePow(c) / Math.max(1, dvSidePow(DS.me));
     if (ratio < 1.3 || Math.random() > 0.02 + (ratio - 1.3) * 0.02) continue;
-    S.hostile = S.hostile || {};
-    S.hostile[c] = S.turn;
-    dvStartWar(c, S.me, "sinir");
+    DS.hostile = DS.hostile || {};
+    DS.hostile[c] = S.turn;
+    dvStartWar(c, DS.me, "sinir");
     dvNews(`${dvGovName(c)} sınır anlaşmazlığı gerekçesiyle savaş ilan etti.`, "savas", c);
     if (typeof dvAlert === "function") dvAlert("war", c);
     return;
@@ -91,7 +91,7 @@ function dvAIWarCheck() {
 }
 
 /* ---------- savaş skoru ---------- */
-function dvSides(w) { const mine = w.a.includes(S.me) ? w.a : w.d; return { mine, them: mine === w.a ? w.d : w.a }; }
+function dvSides(w) { const mine = w.a.includes(DS.me) ? w.a : w.d; return { mine, them: mine === w.a ? w.d : w.a }; }
 function dvOccShare(owners, by) {
   let tot = 0, occ = 0;
   for (const c of owners) for (const p of dvOwned(c)) { tot += DVK.V[p]; if (by.includes(dvCtl(p))) occ += DVK.V[p]; }
@@ -99,24 +99,24 @@ function dvOccShare(owners, by) {
 }
 function dvScore(w) {
   const { mine, them } = dvSides(w);
-  const lead = them.includes(w.tgt) && w.tgt !== S.me ? w.tgt : w.att !== S.me ? w.att : them[0];
+  const lead = them.includes(w.tgt) && w.tgt !== DS.me ? w.tgt : w.att !== DS.me ? w.att : them[0];
   let s = 75 * dvOccShare(them, mine) - 75 * dvOccShare(mine, them);
-  const capT = DVK.capOf[lead], capM = DVK.capOf[S.me];
+  const capT = DVK.capOf[lead], capM = DVK.capOf[DS.me];
   if (capT !== undefined && dvOwner(capT) === lead && mine.includes(dvCtl(capT))) s += 15;
-  if (capM !== undefined && dvOwner(capM) === S.me && them.includes(dvCtl(capM))) s -= 15;
+  if (capM !== undefined && dvOwner(capM) === DS.me && them.includes(dvCtl(capM))) s -= 15;
   s += mine === w.a ? w.bs || 0 : -(w.bs || 0);
   return clamp(Math.round(s), -100, 100);
 }
-const dvWarLead = (w) => { const { them } = dvSides(w); return them.includes(w.tgt) && w.tgt !== S.me ? w.tgt : w.att !== S.me ? w.att : them[0]; };
+const dvWarLead = (w) => { const { them } = dvSides(w); return them.includes(w.tgt) && w.tgt !== DS.me ? w.tgt : w.att !== DS.me ? w.att : them[0]; };
 const dvWarMonths = (w) => S.turn - w.t0;
 
 /* ---------- barış masası ----------
    anlaşma: { prov: [il], rep: 0/10/20/30, pup: bool, rel: [ülke] } — talep eden taraf oyuncuysa "biz", değilse "onlar" */
 function dvProvCost(p) { const o = dvOwner(p); return 1 + (75 * DVK.V[p]) / Math.max(0.1, dvValOf(o)); }
-function dvPupCost(t) { return Math.round(45 + (20 * dvValOf(t)) / Math.max(0.1, dvValOf(t) + dvValOf(S.me))); }
+function dvPupCost(t) { return Math.round(45 + (20 * dvValOf(t)) / Math.max(0.1, dvValOf(t) + dvValOf(DS.me))); }
 function dvReleasable(t) {
   const m = {};
-  for (const p of dvOwned(t)) { const b = DVK.base[p]; if (b !== t && b !== S.me && !DV_PARENT[b]) (m[b] || (m[b] = [])).push(p); }
+  for (const p of dvOwned(t)) { const b = DVK.base[p]; if (b !== t && b !== DS.me && !DV_PARENT[b]) (m[b] || (m[b] = [])).push(p); }
   return m;
 }
 function dvRelCost(t, c) { const L = dvReleasable(t)[c] || []; return Math.round(8 + (75 * L.reduce((s, p) => s + DVK.V[p], 0)) / Math.max(0.1, dvValOf(t))); }
@@ -132,7 +132,7 @@ function dvDealCost(w, D) {
 }
 /* yapay zekâ kabul eder mi (oyuncunun talebi) */
 function dvAIAccepts(w, D) {
-  const sc = dvScore(w), cost = dvDealCost(w, D), t = dvWarLead(w), A = S.ai[t] || {}, mo = dvWarMonths(w);
+  const sc = dvScore(w), cost = dvDealCost(w, D), t = dvWarLead(w), A = DS.ai[t] || {}, mo = dvWarMonths(w);
   if (!cost) return sc >= -5 || mo >= 18 || (A.ww || 0) > 40;
   return cost <= Math.max(0, sc) + (A.ww || 0) / 8;
 }
@@ -170,61 +170,61 @@ function dvSendHome(u) {
 /* winner: talepleri alan taraf ("me" ya da yapay zekâ). D.to: talebi kim alıyor */
 function dvMakePeace(w, D, meGets) {
   const { mine, them } = dvSides(w), t = dvWarLead(w);
-  const giver = meGets ? t : S.me, taker = meGets ? S.me : D.to || t;
+  const giver = meGets ? t : DS.me, taker = meGets ? DS.me : D.to || t;
   const taken = [];
   for (const p of D.prov || []) {
     const o = dvOwner(p);
     if (!(meGets ? them : mine).includes(o)) continue;
     dvSetOwner(p, taker);
     taken.push(p);
-    if (taker === S.me) S.unr[p] = 55; else { delete S.unr[p]; delete S.bld[p]; delete S.clm[p]; S.bq = S.bq.filter((q) => q.p !== p); }
+    if (taker === DS.me) DS.unr[p] = 55; else { delete DS.unr[p]; delete DS.bld[p]; delete DS.clm[p]; DS.bq = DS.bq.filter((q) => q.p !== p); }
   }
   if (D.rep) {
     const amt = dvRepAmt(giver, D.rep);
-    if (meGets) S.money = +(S.money + amt).toFixed(4); else S.money = +(S.money - amt).toFixed(4);
+    if (meGets) DS.money = +(DS.money + amt).toFixed(4); else DS.money = +(DS.money - amt).toFixed(4);
   }
-  if (D.pup && meGets) S.sub[t] = S.me;
+  if (D.pup && meGets) DS.sub[t] = DS.me;
   for (const r of D.rel || []) {
     const L = dvReleasable(t)[r] || [];
-    for (const p of L) { dvSetOwner(p, r); delete S.unr[p]; }
+    for (const p of L) { dvSetOwner(p, r); delete DS.unr[p]; }
     dvRelAdd(r, 40);
-    if (L.length) S.ai[r] = { mil: dvCS(r).mil * 0.3, mp: 0, mx: 0, ww: 0 };
+    if (L.length) DS.ai[r] = { mil: dvCS(r).mil * 0.3, mp: 0, mx: 0, ww: 0 };
   }
   // savaş biter: işgaller sona erer, birlikler evine döner
-  S.wars.splice(S.wars.indexOf(w), 1);
+  DS.wars.splice(DS.wars.indexOf(w), 1);
   for (let p = 0; p < DVK.n; p++) {
-    const k = S.ctl[p];
+    const k = DS.ctl[p];
     if (k === undefined) continue;
     const o = dvOwner(p);
     if (!dvAtWar(o, k)) dvSetCtl(p, o);
   }
-  for (const k in S.sg) if (!dvAtWar(S.sg[k].c, dvCtl(+k))) delete S.sg[k];
-  for (let i = S.units.length - 1; i >= 0; i--) {
-    const u = S.units[i];
-    if (u.o !== S.me && !dvEnemies(u.o).size) {
+  for (const k in DS.sg) if (!dvAtWar(DS.sg[k].c, dvCtl(+k))) delete DS.sg[k];
+  for (let i = DS.units.length - 1; i >= 0; i--) {
+    const u = DS.units[i];
+    if (u.o !== DS.me && !dvEnemies(u.o).size) {
       // yapay zekâ ordusu barışta soyuta döner; kayıplar ordusunun gücünde kalır
       continue;
     }
-    if (!dvSendHome(u)) S.units.splice(i, 1);
+    if (!dvSendHome(u)) DS.units.splice(i, 1);
   }
   for (const c of mine.concat(them)) {
-    if (c === S.me || dvEnemies(c).size) continue;
-    const left = S.units.filter((u) => u.o === c).reduce((s, u) => s + u.n, 0);
-    const A = S.ai[c] || (S.ai[c] = {});
+    if (c === DS.me || dvEnemies(c).size) continue;
+    const left = DS.units.filter((u) => u.o === c).reduce((s, u) => s + u.n, 0);
+    const A = DS.ai[c] || (DS.ai[c] = {});
     A.mil = Math.max(left, dvCS(c).mil * 0.25);
-    S.units = S.units.filter((u) => u.o !== c);
+    DS.units = DS.units.filter((u) => u.o !== c);
   }
-  for (const c of them) if (c !== S.me) S.truce[c] = S.turn + DV_TRUCE;
-  for (const c of them) if (!dvAlive(c)) { delete S.sub[c]; for (const s in S.sub) if (S.sub[s] === c) delete S.sub[s]; }
+  for (const c of them) if (c !== DS.me) DS.truce[c] = S.turn + DV_TRUCE;
+  for (const c of them) if (!dvAlive(c)) { delete DS.sub[c]; for (const s in DS.sub) if (DS.sub[s] === c) delete DS.sub[s]; }
   // dünyanın tepkisi: ilhak edilen toprak kadar
   if (meGets && taken.length) {
     const share = taken.reduce((s, p) => s + DVK.V[p], 0) / Math.max(0.1, dvValOf0(t));
-    const nb = new Set(dvNeighbors(t).concat(dvNeighbors(S.me)));
-    for (const c of nb) if (c !== S.me && c !== t) dvRelAdd(c, -(5 + share * 40));
-    S.stats.annex += taken.length;
-    S.ww = Math.max(0, S.ww - 10);
+    const nb = new Set(dvNeighbors(t).concat(dvNeighbors(DS.me)));
+    for (const c of nb) if (c !== DS.me && c !== t) dvRelAdd(c, -(5 + share * 40));
+    DS.stats.annex += taken.length;
+    DS.ww = Math.max(0, DS.ww - 10);
   }
-  S.stats.peace++;
+  DS.stats.peace++;
   const parts = [];
   if (taken.length) parts.push(`${taken.length} bölge ${meGets ? "topraklarımıza katıldı" : `${dvGovName(taker)}'ne bırakıldı`}`);
   if (D.rep) parts.push(`${dvMoney(dvRepAmt(giver, D.rep))} tazminat ${meGets ? "alındı" : "ödendi"}`);
@@ -239,17 +239,17 @@ function dvMakePeace(w, D, meGets) {
 function dvMonthWar() {
   for (const c of dvAIAtWar()) {
     dvAIMonth(c);
-    const A = S.ai[c]; if (A) A.ww = clamp((A.ww || 0) + 1.6 + (dvOccShare([c], [...dvEnemies(c)]) * 12), 0, 100);
+    const A = DS.ai[c]; if (A) A.ww = clamp((A.ww || 0) + 1.6 + (dvOccShare([c], [...dvEnemies(c)]) * 12), 0, 100);
   }
-  for (const c in S.ai) if (!dvEnemies(c).size && S.ai[c].mil !== undefined) { const m0 = dvCS(c).mil; S.ai[c].mil = Math.min(m0, S.ai[c].mil + m0 * 0.03); S.ai[c].ww = Math.max(0, (S.ai[c].ww || 0) - 4); }
+  for (const c in DS.ai) if (!dvEnemies(c).size && DS.ai[c].mil !== undefined) { const m0 = dvCS(c).mil; DS.ai[c].mil = Math.min(m0, DS.ai[c].mil + m0 * 0.03); DS.ai[c].ww = Math.max(0, (DS.ai[c].ww || 0) - 4); }
   // yapay zekânın barış önerisi
-  if (!S.offer) for (const w of S.wars) {
-    const sc = dvScore(w), t = dvWarLead(w), A = S.ai[t] || {}, mo = dvWarMonths(w);
+  if (!DS.offer) for (const w of DS.wars) {
+    const sc = dvScore(w), t = dvWarLead(w), A = DS.ai[t] || {}, mo = dvWarMonths(w);
     if (mo < 3) continue;
     // önde olan yapay zekâ şartlarını öne sürer; yorulmuşsa daha erken masaya gelir
     if ((-sc >= 30 || (-sc >= 12 && (mo >= 5 || (A.ww || 0) >= 40))) && Math.random() < 0.4) {
       const D = dvAIDemand(w);
-      if (D.prov.length || D.rep) { S.offer = { w: w.id, kind: "talep", D }; break; }
+      if (D.prov.length || D.rep) { DS.offer = { w: w.id, kind: "talep", D }; break; }
     }
     if (sc >= 30 && (A.ww || 0) >= 40 && Math.random() < 0.4) {
       const { mine, them } = dvSides(w), D = { prov: [], rep: 0, pup: false, rel: [] };
@@ -257,9 +257,38 @@ function dvMonthWar() {
       const occ = []; for (const c of them) for (const p of dvOwned(c)) if (mine.includes(dvCtl(p))) occ.push(p);
       occ.sort((p, q) => DVK.V[q] - DVK.V[p]);
       for (const p of occ) { const c = dvProvCost(p); if (c <= left && dvOwned(dvOwner(p)).length > 1) { D.prov.push(p); left -= c; } }
-      if (D.prov.length) { S.offer = { w: w.id, kind: "teslim", D }; break; }
+      if (D.prov.length) { DS.offer = { w: w.id, kind: "teslim", D }; break; }
     }
-    if (Math.abs(sc) < 15 && (mo >= 12 || ((A.ww || 0) >= 50 && mo >= 6)) && Math.random() < 0.25) { S.offer = { w: w.id, kind: "beyaz", D: { prov: [], rep: 0, pup: false, rel: [] } }; break; }
+    if (Math.abs(sc) < 15 && (mo >= 12 || ((A.ww || 0) >= 50 && mo >= 6)) && Math.random() < 0.25) { DS.offer = { w: w.id, kind: "beyaz", D: { prov: [], rep: 0, pup: false, rel: [] } }; break; }
   }
   dvAIWarCheck();
+}
+
+/* ---------- muhalefet dönemi: hükümet (yapay zekâ) ordu ve savaşları yönetir ---------- */
+function dvGovMonth() {
+  const me = DS.me;
+  // barış önerileri: ağır şartlar ancak savaş çok kötü giderse kabul edilir
+  if (DS.offer) {
+    const O = DS.offer, w = DS.wars.find((x) => x.id === O.w);
+    DS.offer = null;
+    if (w) {
+      const t = dvWarLead(w);
+      if (O.kind !== "talep" || dvScore(w) <= -45 || DS.ww >= 75) dvMakePeace(w, { ...O.D, to: t }, O.kind === "teslim");
+      else dvNews(`Hükümet, ${dvGovName(t)}'nin barış şartlarını reddetti.`);
+    }
+  }
+  // hükümet toprak istemez: önde ise tazminatla, uzayan savaşta beyaz barışla bitirmeye çalışır
+  for (const w of dvWarsOf(me).slice()) {
+    const sc = dvScore(w), mo = dvWarMonths(w);
+    if (mo < 4 || Math.random() < 0.5) continue;
+    let D = null;
+    if (sc >= 25) { D = { prov: [], rep: Math.min(30, Math.floor(sc / 15) * 10), pup: false, rel: [] }; if (!dvAIAccepts(w, D)) D = null; }
+    if (!D && (mo >= 8 || DS.ww >= 50)) { const W = { prov: [], rep: 0, pup: false, rel: [] }; if (dvAIAccepts(w, W)) D = W; }
+    if (D) dvMakePeace(w, D, true);
+  }
+  // savaştaysa ve ordu yetmiyorsa başkentte tümen toplanır
+  if (dvWarsOf(me).length && (DS.rec || []).length < 2) {
+    const foe = [...dvEnemies(me)].reduce((t, c) => t + dvArmyPow(c), 0);
+    if (dvArmyPow(me) < foe * 1.4) { const L = dvRecruitSpots(); if (L.length) dvRecruit(L.includes(DVK.capOf[me]) ? DVK.capOf[me] : L[0]); }
+  }
 }

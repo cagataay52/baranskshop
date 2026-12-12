@@ -19,14 +19,13 @@ function showTitle() {
   showScreen("scr-title");
   $("#title-mark").innerHTML = ballotMark(64);
   const cont = $("#btnContinue");
-  const sv = loadGame(), dsv = dvReadSave(), save = sv || dsv;
-  TITLE.cont = dsv && (!sv || (dsv.savedAt || 0) > (sv.savedAt || 0)) ? "devlet" : "secim";
+  const save = loadGame();
   cont.classList.toggle("hidden", !save);
   /* kayıt varsa öne çıkan seçenek "Devam et" olur */
   cont.classList.toggle("primary", !!save); $("#btnNew").classList.toggle("primary", !save);
-  const nsub = $("#btnNew small"); if (nsub) nsub.textContent = save ? "Kaydın yuvasında kalır" : "Seçim ya da Devlet";
+  const nsub = $("#btnNew small"); if (nsub) nsub.textContent = save ? "Kaydın yuvasında kalır" : "Gerçek bir parti ya da kendi partin";
   document.querySelectorAll(".title-feats [data-ic]").forEach((e) => { if (!e.querySelector("svg")) e.insertAdjacentHTML("afterbegin", icon(e.dataset.ic, 18)); });
-  if (save) cont.querySelector("small").textContent = TITLE.cont === "devlet" ? `${wName(dsv.me)} · ${fmtDate(dsv.date.y, dsv.date.m)}` : `${sv.parties[0].short} · ${fmtDate(sv.date.y, sv.date.m)}`;
+  if (save) cont.querySelector("small").textContent = `${save.parties[0].short} · ${fmtDate(save.date.y, save.date.m)}`;
   const n = SLOT_KEYS.filter((_, i) => readSlot(i)).length;
   $("#btnSaves").textContent = n ? `Kayıtlar (${n}/3)` : "Kayıtlar";
   if (!TITLE.map) TITLE.map = createMap($("#title-map"), { interactive: false, labels: "none" });
@@ -55,7 +54,6 @@ function showTitle() {
 }
 
 function continueGame() {
-  if (TITLE.cont === "devlet" && dvReadSave()) { dvContinue(); return; }
   const d = loadGame();
   if (!d) { toast("Kayıt bulunamadı.", "bad"); return; }
   S = d;
@@ -103,14 +101,14 @@ function boot(hotData) {
   lockZoom();
   /* yükleme ekranı yumuşakça çekilir */
   const ld = document.getElementById("boot"); if (ld) { ld.style.opacity = "0"; ld.style.pointerEvents = "none"; setTimeout(() => ld.remove(), 400); }
-  $("#btnNew").addEventListener("click", () => { SFX.init(); SFX.click(); openModeChoice(); });
+  $("#btnNew").addEventListener("click", () => { SFX.init(); SFX.click(); newGameFlow(); });
   $("#btnSaves").addEventListener("click", () => { SFX.init(); SFX.click(); openSaves("load"); });
   $("#btnContinue").addEventListener("click", () => { SFX.init(); SFX.click(); continueGame(); });
   $("#btnHelp").addEventListener("click", () => { SFX.init(); openHelp(); });
   $("#btnSettings").addEventListener("click", () => { SFX.init(); openSettings("title"); });
   setupPWA();
+  if (typeof dvDropOldSave === "function") dvDropOldSave();
   try { window.claude && window.claude.hot && window.claude.hot.snapshot && window.claude.hot.snapshot(() => (S ? { S } : {})); } catch (e) {}
-  if (hotData && hotData.S && hotData.S.mode === "devlet") { S = hotData.S; dvStartUI(); return; }
   if (hotData && hotData.S && (hotData.S.v === 1 || hotData.S.v === 2)) { S = hotData.S; if (S.slot >= 0 && S.slot < SLOT_KEYS.length) SAVE.slot = S.slot; startGameUI(); return; }
   showTitle();
 }

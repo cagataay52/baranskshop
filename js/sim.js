@@ -140,6 +140,8 @@ function newGame(setup) {
   else addNews(`${PL().name} kuruldu. Genel merkez ${PROVS[PL().hq].name}, genel başkan ${PL().leader.name}.`, "parti");
   addNews(`Kasım anket ortalaması: ${top.slice(0, 3).map((k) => `${party(k).short} ${fmtPct(ns[k])}`).join(", ")}. Genel seçim Mayıs 2028'de.`, "anket");
   addNews(`Meclis aritmetiği: Cumhur İttifakı ${seatsOf(gameId("akp")) + seatsOf(gameId("mhp"))} sandalye. Erken seçim kararı için 360 oy gerekiyor.`, "meclis");
+  // Devlet katmanı: bölgeler, Türk Silahlı Kuvvetleri ve dünya ülkeleri
+  S.dv = typeof dvNewWorld === "function" && typeof KOMSU !== "undefined" ? dvNewWorld() : null;
   return S;
 }
 
@@ -531,6 +533,8 @@ function endTurn() {
   mayorTurn();
   S.apMax = apMaxFor();
   S.ap = S.apMax;
+  // Devlet katmanı: bölgeler, ordular ve savaşlar (dünya)
+  if (typeof dvMonth === "function") dvMonth();
 
   updateSupport();
   recordPoll();
@@ -1043,7 +1047,14 @@ function eventApply(pe, i) {
 const SAVE_KEY = "sandik_save_v1";
 const SLOT_KEYS = [SAVE_KEY, SAVE_KEY + "_2", SAVE_KEY + "_3"];
 const SAVE = { slot: 0 };
-function saveGame() { if (S && S.mode === "devlet") return dvSave(); try { S.savedAt = Date.now(); S.slot = SAVE.slot; localStorage.setItem(SLOT_KEYS[SAVE.slot], JSON.stringify(S)); return true; } catch (e) { return false; } }
+function saveGame() {
+  try {
+    S.savedAt = Date.now(); S.slot = SAVE.slot;
+    // Devlet katmanı bölge numaralarıyla değil kalıcı anahtarlarla yazılır
+    const d = S.dv && typeof dvPack === "function" && !S.dv.pk ? { ...S, dv: dvPack(S.dv) } : S;
+    localStorage.setItem(SLOT_KEYS[SAVE.slot], JSON.stringify(d)); return true;
+  } catch (e) { return false; }
+}
 function readSlot(i) {
   try { const t = localStorage.getItem(SLOT_KEYS[i]); if (!t) return null; const d = JSON.parse(t); if (d && (d.v === 1 || d.v === 2) && Array.isArray(d.parties)) return d; } catch (e) {}
   return null;
@@ -1087,6 +1098,8 @@ function migrateSave(d) {
     } finally { S = old; }
   }
   if (!d.rmoves) d.rmoves = [];
+  // Devlet katmanı: paketli durum açılır; eski kayıtta yeni dünya kurulur
+  if (typeof dvLoad === "function") dvLoad(d);
   d.v = 2;
   return d;
 }

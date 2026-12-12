@@ -6,15 +6,15 @@
    Sözcükler yansızdır: sivillere yönelik eylem, kitle imha silahı yoktur. */
 
 /* ---------- taraflar ---------- */
-function dvWarsOf(c) { return S.wars.filter((w) => w.a.includes(c) || w.d.includes(c)); }
+function dvWarsOf(c) { return DS.wars.filter((w) => w.a.includes(c) || w.d.includes(c)); }
 function dvAtWar(a, b) {
   if (a === b) return false;
-  for (const w of S.wars) if ((w.a.includes(a) && w.d.includes(b)) || (w.d.includes(a) && w.a.includes(b))) return true;
+  for (const w of DS.wars) if ((w.a.includes(a) && w.d.includes(b)) || (w.d.includes(a) && w.a.includes(b))) return true;
   return false;
 }
 function dvAllied(a, b) {
-  if (a === b || S.sub[a] === b || S.sub[b] === a) return true;
-  for (const w of S.wars) if ((w.a.includes(a) && w.a.includes(b)) || (w.d.includes(a) && w.d.includes(b))) return true;
+  if (a === b || DS.sub[a] === b || DS.sub[b] === a) return true;
+  for (const w of DS.wars) if ((w.a.includes(a) && w.a.includes(b)) || (w.d.includes(a) && w.d.includes(b))) return true;
   return false;
 }
 function dvEnemies(c) { const s = new Set(); for (const w of dvWarsOf(c)) for (const x of w.a.includes(c) ? w.d : w.a) s.add(x); return s; }
@@ -23,24 +23,24 @@ const dvPass = (c, q) => { const k = dvCtl(q); return dvAllied(c, k) || dvAtWar(
 
 /* ---------- birlik ---------- */
 function dvUnitName(c) {
-  S.nm = S.nm || {};
-  S.nm[c] = (S.nm[c] || 0) + 1;
-  return `${S.nm[c]}. Kolordu`;
+  DS.nm = DS.nm || {};
+  DS.nm[c] = (DS.nm[c] || 0) + 1;
+  return `${DS.nm[c]}. Kolordu`;
 }
 function dvMkUnit(c, p, n, nm) {
-  const u = { id: S.uid++, o: c, nm: nm || dvUnitName(c), n: +n.toFixed(2), m: +n.toFixed(2), mor: 1, p, path: [], t: 0, need: 0, rt: 0 };
-  S.units.push(u);
+  const u = { id: DS.uid++, o: c, nm: nm || dvUnitName(c), n: +n.toFixed(2), m: +n.toFixed(2), mor: 1, p, path: [], t: 0, need: 0, rt: 0 };
+  DS.units.push(u);
   return u;
 }
-const dvUnit = (id) => S.units.find((u) => u.id === id);
-const dvUnitsAt = (p) => S.units.filter((u) => u.p === p);
+const dvUnit = (id) => DS.units.find((u) => u.id === id);
+const dvUnitsAt = (p) => DS.units.filter((u) => u.p === p);
 const dvPower = (u) => u.n * dvCS(u.o).q * (0.3 + 0.7 * u.mor);
 
 /* ordunun başlangıç dağılımı: başkent ve sınır bölgeleri (savaşta: düşmana bakan sınır) */
 function dvSpawnArmy(c, totalK, front) {
   const prov = dvOwned(c).filter((p) => dvCtl(p) === c);
   if (!prov.length || totalK <= 0) return [];
-  const nU = clamp(Math.round(totalK / 40), 1, c === S.me ? 10 : 8), per = totalK / nU;
+  const nU = clamp(Math.round(totalK / 40), 1, c === DS.me ? 10 : 8), per = totalK / nU;
   const faces = (q) => { const o = dvCtl(q); return o !== c && !dvAllied(c, o) && (!front || front.has(o) || front.has(dvOwner(q))); };
   let border = prov.filter((p) => DVK.L[p].some(faces));
   if (!border.length) border = prov.filter((p) => DVK.SL[p].some(faces));
@@ -120,17 +120,17 @@ function dvSupply(u) {
   if (DVK.L[u.p].some((q) => dvAllied(u.o, dvCtl(q)))) return 0.8;
   return 0.55;
 }
-const dvEngaged = (u) => S.units.some((v) => v.p === u.p && dvAtWar(u.o, v.o));
+const dvEngaged = (u) => DS.units.some((v) => v.p === u.p && dvAtWar(u.o, v.o));
 
 /* ---------- günlük ordu ---------- */
 DV.bat = {}; // süren muharebeler (yalnız oturum içi): il → {a, b, la, lb, d}
 function dvDayArmy() {
-  const me = S.me;
+  const me = DS.me;
   // eğitimdeki tümenler
-  for (let i = (S.rec || []).length - 1; i >= 0; i--) {
-    const r = S.rec[i];
+  for (let i = (DS.rec || []).length - 1; i >= 0; i--) {
+    const r = DS.rec[i];
     if (--r.d > 0) continue;
-    S.rec.splice(i, 1);
+    DS.rec.splice(i, 1);
     const p = dvOwner(r.p) === me && dvCtl(r.p) === me ? r.p : dvOwned(me).find((q) => dvCtl(q) === me);
     if (p === undefined) continue;
     const u = dvMkUnit(me, p, r.n, r.nm);
@@ -138,7 +138,7 @@ function dvDayArmy() {
     if (typeof dvToast === "function") dvToast(`Yeni birlik hazır: ${u.nm}`, "ok");
   }
   // yürüyüş
-  for (const u of S.units) {
+  for (const u of DS.units) {
     if (u.rt > 0) u.rt--;
     if (!u.path.length) continue;
     const next = u.path[0];
@@ -152,7 +152,7 @@ function dvDayArmy() {
   }
   // muharebeler
   const at = new Map();
-  for (const u of S.units) { let L = at.get(u.p); if (!L) at.set(u.p, (L = [])); L.push(u); }
+  for (const u of DS.units) { let L = at.get(u.p); if (!L) at.set(u.p, (L = [])); L.push(u); }
   for (const [p, L] of at) if (L.length > 1 && L.some((u) => dvAtWar(L[0].o, u.o))) dvBattle(p, L);
   for (const p in DV.bat) if (!at.has(+p) || !(at.get(+p) || []).some((u) => dvAtWar(at.get(+p)[0].o, u.o))) dvBattleEnd(+p);
   // işgal
@@ -165,31 +165,31 @@ function dvDayArmy() {
     if (L.some((u) => dvAtWar(c, u.o))) continue;
     const side = live.filter((u) => dvAllied(u.o, c)), n = side.reduce((t, u) => t + u.n, 0);
     const need = (4 + dvDevNow(p) / 12) * (dvHas(p, "kale") ? 2 : 1) * (DVK.t[p] === "d" ? 1.3 : 1) * clamp(14 / Math.max(1, n), 0.5, 2);
-    const s = S.sg[p] && S.sg[p].c === c ? S.sg[p] : (S.sg[p] = { c, d: 0, n: +need.toFixed(1) });
+    const s = DS.sg[p] && DS.sg[p].c === c ? DS.sg[p] : (DS.sg[p] = { c, d: 0, n: +need.toFixed(1) });
     s.n = +need.toFixed(1); s.d++;
     sieging.add(p);
     if (s.d >= s.n) dvOccupy(p, c);
   }
-  for (const k in S.sg) if (!sieging.has(+k)) delete S.sg[k];
+  for (const k in DS.sg) if (!sieging.has(+k)) delete DS.sg[k];
   // ikmal, yıpranma, takviye, moral
-  for (const u of S.units) {
+  for (const u of DS.units) {
     const sup = dvSupply(u), eng = dvEngaged(u);
     const att = (1 - sup) * 0.004 + (sup < 1 ? dvTer(u.p).att : 0);
     if (att > 0) { const l = u.n * att; u.n -= l; dvLoss(u, l); }
     if (!eng) {
-      u.mor = Math.min(u.o === me && S.money < 0 ? 0.7 : 1, u.mor + 0.03 * sup);
+      u.mor = Math.min(u.o === me && DS.money < 0 ? 0.7 : 1, u.mor + 0.03 * sup);
       if (sup === 1 && u.n < u.m && !u.path.length) {
-        const pool = u.o === me ? S.mp : (S.ai[u.o] || {}).mp || 0, add = Math.min(u.m - u.n, u.m * 0.015, pool);
-        if (add > 0) { u.n += add; if (u.o === me) S.mp -= add; else S.ai[u.o].mp -= add; }
+        const pool = u.o === me ? DS.mp : (DS.ai[u.o] || {}).mp || 0, add = Math.min(u.m - u.n, u.m * 0.015, pool);
+        if (add > 0) { u.n += add; if (u.o === me) DS.mp -= add; else DS.ai[u.o].mp -= add; }
       }
     }
   }
-  for (let i = S.units.length - 1; i >= 0; i--) if (S.units[i].n < 0.15) { const u = S.units[i]; S.units.splice(i, 1); if (u.o === me) { dvNews(`${u.nm} dağıldı.`, "ordu", me); if (DV.selU === u.id) DV.selU = null; } }
+  for (let i = DS.units.length - 1; i >= 0; i--) if (DS.units[i].n < 0.15) { const u = DS.units[i]; DS.units.splice(i, 1); if (u.o === me) { dvNews(`${u.nm} dağıldı.`, "ordu", me); if (DV.selU === u.id) DV.selU = null; } }
   // yapay zekâ iki günde bir
   if (S.day % 2 === 0) for (const c of dvAIAtWar()) dvAIThink(c);
 }
 function dvLoss(u, l) {
-  if (u.o === S.me) S.loss += l;
+  if (u.o === DS.me) DS.loss += l;
   for (const w of dvWarsOf(u.o)) { w.l = w.l || {}; w.l[u.o] = +((w.l[u.o] || 0) + l).toFixed(2); }
 }
 
@@ -224,16 +224,16 @@ function dvBattleEnd(p, win) {
   if (!win || bt.d < 1) return;
   const lose = win === bt.a ? bt.b : bt.a, wl = win === bt.a ? bt.la : bt.lb, ll = win === bt.a ? bt.lb : bt.la;
   // savaş skoru: kazanan tarafa, düşman kaybıyla orantılı
-  for (const w of S.wars) {
+  for (const w of DS.wars) {
     const sa = w.a.some((x) => dvAllied(x, win)) && w.d.some((x) => dvAllied(x, lose)), sd = w.d.some((x) => dvAllied(x, win)) && w.a.some((x) => dvAllied(x, lose));
     if (!sa && !sd) continue;
     const pts = clamp(1 + (ll / Math.max(8, bt.na + bt.nb)) * 30, 1, 7);
     w.bs = clamp((w.bs || 0) + (sa ? pts : -pts), -25, 25);
     w.btl = (w.btl || 0) + 1;
   }
-  const meWin = dvAllied(win, S.me), meIn = meWin || dvAllied(lose, S.me);
+  const meWin = dvAllied(win, DS.me), meIn = meWin || dvAllied(lose, DS.me);
   if (!meIn) return;
-  if (meWin) S.stats.won++; else S.stats.lost++;
+  if (meWin) DS.stats.won++; else DS.stats.lost++;
   const men = (k) => (k < 1 ? fmtInt(Math.max(0, Math.round(k * 1000))) : dvK(k));
   const txt = `${dvPName(p)} muharebesi: ${meWin ? `${dvGovName(lose)} birlikleri geri çekildi` : `birliklerimiz geri çekildi`}. Kayıplar: bizim ${men(meWin ? wl : ll)}, karşı taraf ${men(meWin ? ll : wl)} asker.`;
   // küçük çatışmalar haber akışını doldurmaz
@@ -242,12 +242,12 @@ function dvBattleEnd(p, win) {
   if (typeof dvFx === "function") dvFx("battle", p, meWin);
 }
 function dvRetreat(u) {
-  const ok = (q) => dvPass(u.o, q) && !S.units.some((v) => v.p === q && dvAtWar(u.o, v.o));
+  const ok = (q) => dvPass(u.o, q) && !DS.units.some((v) => v.p === q && dvAtWar(u.o, v.o));
   const own = DVK.L[u.p].filter((q) => ok(q) && dvAllied(u.o, dvCtl(q)));
   const any = DVK.L[u.p].concat(DVK.SL[u.p]).filter(ok);
   const pick = (own.length ? own : any).sort((p, q) => dvSupplyAt(u.o, q) - dvSupplyAt(u.o, p) || DVK.V[q] - DVK.V[p])[0];
   if (pick === undefined || u.n < 0.3) {
-    if (u.o === S.me) dvNews(`${u.nm} çekilecek yer bulamadı ve dağıldı.`, "ordu", S.me);
+    if (u.o === DS.me) dvNews(`${u.nm} çekilecek yer bulamadı ve dağıldı.`, "ordu", DS.me);
     u.n = 0; return;
   }
   u.p = pick; u.path = []; u.t = 0; u.rt = 4; u.mor = Math.max(u.mor, 0.1);
@@ -259,30 +259,30 @@ function dvOccupy(p, c) {
   const o = dvOwner(p), prevCtl = dvCtl(p);
   const nc = dvAllied(o, c) ? o : c;
   dvSetCtl(p, nc);
-  const meGain = dvAllied(nc, S.me), meLose = dvAllied(prevCtl, S.me) && !meGain;
+  const meGain = dvAllied(nc, DS.me), meLose = dvAllied(prevCtl, DS.me) && !meGain;
   const cap = DVK.capOf[o] === p;
   if (meGain) {
-    dvNews(o === S.me ? `${dvPName(p)} yeniden denetimimizde.` : `${dvPName(p)} (${dvCName(o)}) denetimimize geçti.${cap ? " Başkent düştü." : ""}`, "savas", o);
-    if (typeof dvToast === "function") dvToast(o === S.me ? `Geri alındı: ${dvPName(p)}` : `Denetime alındı: ${dvPName(p)}`, "ok");
+    dvNews(o === DS.me ? `${dvPName(p)} yeniden denetimimizde.` : `${dvPName(p)} (${dvCName(o)}) denetimimize geçti.${cap ? " Başkent düştü." : ""}`, "savas", o);
+    if (typeof dvToast === "function") dvToast(o === DS.me ? `Geri alındı: ${dvPName(p)}` : `Denetime alındı: ${dvPName(p)}`, "ok");
   } else if (meLose) {
-    dvNews(`${dvPName(p)} ${dvGovName(nc)} denetimine geçti.${cap && o === S.me ? " Başkentimiz düştü!" : ""}`, "savas", nc);
+    dvNews(`${dvPName(p)} ${dvGovName(nc)} denetimine geçti.${cap && o === DS.me ? " Başkentimiz düştü!" : ""}`, "savas", nc);
     if (typeof dvToast === "function") dvToast(`Kaybedildi: ${dvPName(p)}`, "bad");
   }
   if (typeof dvFx === "function") dvFx("occupy", p, meGain);
 }
 
 /* ---------- asker toplama, bölme, birleştirme ---------- */
-function dvRecruitSpots() { return dvOwned(S.me).filter((p) => dvCtl(p) === S.me && (dvHas(p, "kisla") || p === DVK.capOf[S.me])); }
-const dvRecCost = () => DV_DIV * S.uc * 10;
+function dvRecruitSpots() { return dvOwned(DS.me).filter((p) => dvCtl(p) === DS.me && (dvHas(p, "kisla") || p === DVK.capOf[DS.me])); }
+const dvRecCost = () => DV_DIV * DS.uc * 10;
 function dvRecruit(p) {
-  if (dvOwner(p) !== S.me || dvCtl(p) !== S.me) return { ok: false, msg: "Bölge senin denetiminde değil." };
-  if (!dvHas(p, "kisla") && p !== DVK.capOf[S.me]) return { ok: false, msg: "Asker yalnız başkentte ve kışlası olan bölgelerde toplanır." };
-  if (S.mp < DV_DIV) return { ok: false, msg: "İnsan gücü yetmiyor." };
+  if (dvOwner(p) !== DS.me || dvCtl(p) !== DS.me) return { ok: false, msg: "Bölge senin denetiminde değil." };
+  if (!dvHas(p, "kisla") && p !== DVK.capOf[DS.me]) return { ok: false, msg: "Asker yalnız başkentte ve kışlası olan bölgelerde toplanır." };
+  if (DS.mp < DV_DIV) return { ok: false, msg: "İnsan gücü yetmiyor." };
   const c = dvRecCost();
-  if (S.money < c) return { ok: false, msg: "Hazinede yeterli para yok." };
-  S.money = +(S.money - c).toFixed(4); S.mp -= DV_DIV;
-  S.rec = S.rec || [];
-  S.rec.push({ p, n: DV_DIV, d: DV_TRAIN, nm: dvUnitName(S.me).replace("Kolordu", "Tümen") });
+  if (DS.money < c) return { ok: false, msg: "Hazinede yeterli para yok." };
+  DS.money = +(DS.money - c).toFixed(4); DS.mp -= DV_DIV;
+  DS.rec = DS.rec || [];
+  DS.rec.push({ p, n: DV_DIV, d: DV_TRAIN, nm: dvUnitName(DS.me).replace("Kolordu", "Tümen") });
   return { ok: true, msg: `${dvPName(p)}: ${DV_DIV} bin kişilik tümen eğitime başladı (${DV_TRAIN} gün).` };
 }
 function dvSplit(u) {
@@ -294,24 +294,25 @@ function dvSplit(u) {
   return { ok: true, msg: `${u.nm} ikiye bölündü.`, u: v };
 }
 function dvMerge(u) {
-  const others = S.units.filter((v) => v !== u && v.o === u.o && v.p === u.p && !v.path.length);
+  const others = DS.units.filter((v) => v !== u && v.o === u.o && v.p === u.p && !v.path.length);
   if (!others.length) return { ok: false, msg: "Aynı bölgede birleşecek başka birlik yok." };
-  for (const v of others) { u.mor = (u.mor * u.n + v.mor * v.n) / (u.n + v.n); u.n += v.n; u.m += v.m; S.units.splice(S.units.indexOf(v), 1); }
+  for (const v of others) { u.mor = (u.mor * u.n + v.mor * v.n) / (u.n + v.n); u.n += v.n; u.m += v.m; DS.units.splice(DS.units.indexOf(v), 1); }
   u.path = [];
   return { ok: true, msg: `${others.length + 1} birlik ${u.nm} altında birleşti.` };
 }
 function dvDisband(u) {
   if (dvEngaged(u)) return { ok: false, msg: "Muharebedeyken terhis edilemez." };
-  S.mp = Math.min(dvMpMax(), S.mp + u.n * 0.8);
-  S.units.splice(S.units.indexOf(u), 1);
+  DS.mp = Math.min(dvMpMax(), DS.mp + u.n * 0.8);
+  DS.units.splice(DS.units.indexOf(u), 1);
   return { ok: true, msg: `${u.nm} terhis edildi; askerlerin çoğu yedeğe döndü.` };
 }
 
 /* ---------- yapay zekâ ---------- */
-function dvAIAtWar() { const s = new Set(); for (const w of S.wars) for (const c of w.a.concat(w.d)) if (c !== S.me) s.add(c); return [...s]; }
+/* savaştaki yapay zekâ ülkeleri; oyuncu başkomutan değilse Türkiye'yi de hükümet yönetir */
+function dvAIAtWar() { const gov = !dvCmd(), s = new Set(); for (const w of DS.wars) for (const c of w.a.concat(w.d)) if (c !== DS.me || gov) s.add(c); return [...s]; }
 function dvAIThink(c) {
   const en = dvEnemies(c); if (!en.size) return;
-  const my = S.units.filter((u) => u.o === c), foe = S.units.filter((u) => en.has(u.o) || [...en].some((e) => dvAllied(e, u.o) && dvAtWar(c, u.o)));
+  const my = DS.units.filter((u) => u.o === c), foe = DS.units.filter((u) => en.has(u.o) || [...en].some((e) => dvAllied(e, u.o) && dvAtWar(c, u.o)));
   if (!my.length) return;
   const sum = (X) => X.reduce((t, u) => t + dvPower(u), 0);
   const aggressive = sum(my) > sum(foe) * 1.25;
@@ -355,12 +356,12 @@ function dvAIThink(c) {
 }
 /* yapay zekâ ülkesi savaşta her ay takviye toplar */
 function dvAIMonth(c) {
-  const A = S.ai[c]; if (!A || !dvAlive(c)) return;
+  const A = DS.ai[c]; if (!A || !dvAlive(c)) return;
   A.mp = Math.min(A.mx || 0, (A.mp || 0) + (dvPopOf(c) / 1e6) * 0.1);
   if (!dvEnemies(c).size) return;
-  const have = S.units.filter((u) => u.o === c).reduce((t, u) => t + u.n, 0);
+  const have = DS.units.filter((u) => u.o === c).reduce((t, u) => t + u.n, 0);
   if (A.mp < 8 || have > (A.mil || 10) * 1.3) return;
-  const safe = dvOwned(c).filter((p) => dvCtl(p) === c && !S.units.some((u) => u.p === p && dvAtWar(c, u.o)));
+  const safe = dvOwned(c).filter((p) => dvCtl(p) === c && !DS.units.some((u) => u.p === p && dvAtWar(c, u.o)));
   if (!safe.length) return;
   const p = safe.includes(DVK.capOf[c]) ? DVK.capOf[c] : safe.sort((x, y) => DVK.V[y] - DVK.V[x])[0];
   const n = Math.min(A.mp, Math.max(10, (A.mil || 10) * 0.15));

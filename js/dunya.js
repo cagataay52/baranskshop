@@ -447,6 +447,8 @@ function createWorldMap(host) {
     for (const el of dotEls) el.setAttribute("r", r);
     // Devlet modunun birlik simgeleri ekranda hep aynı boyda kalır
     svg.style.setProperty("--us", (1 / sk).toFixed(5));
+    // bütün dünya görünümünde birlik rozetleri gizlenir (Türkiye'ye yaklaşınca görünür)
+    svg.classList.toggle("zk-far", k < 2.4);
   }
   function clampView() {
     const k = view.k;
@@ -781,15 +783,17 @@ function createWorldMap(host) {
    dünyada Türkiye'ye yaklaşınca, bir ile dokununca ya da Türkiye düğmesine basınca il haritası açılır;
    il haritasında tüm Türkiye'den daha da uzaklaşınca dünya haritasına çıkılır. Dünya sekmesi dünya katmanıyla birlikte açılır. */
 const worldOn = () => UI.lv === "world";
-const wantWorld = () => UI.tab === "dunya" || dvOn();
+/* Ordu sekmesi (başkomutanken) de dünya haritasında açılır */
+const wantWorld = () => UI.tab === "dunya" || UI.tab === "ordu";
+const opsOn = () => typeof dvOps === "function" && dvOps();
 function ensureWmap() {
   if (UI.wmap || typeof WORLD_GEO === "undefined") return UI.wmap;
   const host = $("#wmap");
   host.hidden = false;
   UI.wmap = createWorldMap(host);
   /* Türkiye'de bir ile dokununca il haritası o il seçili açılır */
-  UI.wmap.on("select", (cid, pid, rid, unit) => { if (dvOn()) { dvMapSelect(cid, pid, rid, unit); return; } if (cid === W_TR) { if (pid) goProvince(pid); else mapToTurkey(); return; } selectCountry(cid, rid); });
-  UI.wmap.on("hover", (cid, e, pid, rid) => (dvOn() ? dvHover(cid, e, pid, rid) : onWorldHover(cid, e, pid, rid)));
+  UI.wmap.on("select", (cid, pid, rid, unit) => { if (opsOn()) { dvMapSelect(cid, pid, rid, unit); return; } if (unit && typeof dvUnitTap === "function") { dvUnitTap(unit); return; } if (cid === W_TR) { if (pid) goProvince(pid); else mapToTurkey(); return; } selectCountry(cid, rid); });
+  UI.wmap.on("hover", (cid, e, pid, rid) => { if (opsOn()) { dvHover(cid, e, pid, rid); return; } if (typeof dvUnitHover === "function" && dvUnitHover(e)) return; onWorldHover(cid, e, pid, rid); });
   const lg = $("#legend");
   if (lg && !lg.dataset.wres) { lg.dataset.wres = "1"; lg.addEventListener("click", (e) => { const b = e.target.closest("[data-wres]"); if (!b) return; UI.wres = b.dataset.wres; SFX.click(); renderWorld(); }); }
   UI.wmap.on("zoom", worldDeepCheck);
@@ -798,7 +802,8 @@ function ensureWmap() {
 }
 /* dünyada Türkiye ekranın ortasında yeterince büyüdüyse il haritasına geçilir */
 function worldDeepCheck() {
-  if (dvOn() || !worldOn() || UI.mx || !UI.map || !UI.wmap) return;
+  // harekât görünümünde Türkiye'ye yaklaşmak il haritasına geçirmez: birlikler bölgelere yürütülür
+  if (!worldOn() || UI.mx || !UI.map || !UI.wmap || opsOn()) return;
   const r = UI.wmap.trRect(), full = UI.map.screenRect({ k: 1, x: 0, y: 0 }), hr = $("#wmap").getBoundingClientRect();
   if (!r || !full || !hr.width) return;
   const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
@@ -806,7 +811,7 @@ function worldDeepCheck() {
 }
 /* il haritasından dünyaya (uzaklaşma hareketiyle): panel Dünya sekmesine geçer, açık/kapalı durumu değişmez */
 function mapToWorld(how = {}) {
-  if (dvOn() || worldOn() || UI.mx) return;
+  if (worldOn() || UI.mx) return;
   UI.mxHow = { dest: "bolge", ...how };
   const tip = $("#tip"); if (tip) tip.classList.add("hidden");
   UI.tab = "dunya"; UI.wsel = null;
@@ -815,7 +820,7 @@ function mapToWorld(how = {}) {
 }
 /* dünyadan il haritasına: İl sekmesine geçilir (seçili il korunur) */
 function mapToTurkey(how = {}) {
-  if (dvOn() || !worldOn() || UI.mx) return;
+  if (!worldOn() || UI.mx) return;
   UI.mxHow = how;
   const tip = $("#tip"); if (tip) tip.classList.add("hidden");
   UI.tab = "il"; UI.wsel = null;
@@ -834,6 +839,7 @@ function syncWorldView() {
    uzaklaşma hareketiyle gelindiyse Türkiye ortada, çevresiyle birlikte */
 function worldDest(kind) {
   const G = WORLD_GEO, wm = UI.wmap, vw = wm.visW();
+  if (kind === "ordu" && typeof dvHomeView === "function") { const v = dvHomeView(); if (v) return v; }
   if (kind === "bolge") {
     const tb = WORLD_GEO.focus.tr, k = clamp(vw / 1000 * 3.4, 1.6, 6);
     return { k, x: G.w / 2 - tb[0] * k, y: G.h / 2 - tb[1] * k };
@@ -878,7 +884,6 @@ function mapSwitch(lv, how) {
   renderMap();
 }
 function selectCountry(cid, rid = -1) {
-  if (dvOn()) { dvMapSelect(cid, 0, rid, 0); return; }
   const same = cid && UI.wsel === cid;
   UI.wsel = cid || null;
   UI.wreg = cid && rid >= 0 ? rid : null;
@@ -908,7 +913,6 @@ function trProvFill(id) {
   return P ? mix("#efe3c6", P.color, 0.5 + 0.38 * clamp(L.margin / 0.22, 0, 1)) : "#d8ccb0";
 }
 function goProvince(pid) {
-  if (dvOn()) { dvMapSelect("TUR", pid, -1, 0); return; }
   const tip = $("#tip"); if (tip) tip.classList.add("hidden");
   UI.wsel = null;
   if (worldOn()) { UI.mxHow = { pid }; selectProvince(pid, false); return; }
@@ -916,7 +920,6 @@ function goProvince(pid) {
 }
 function renderWorld() {
   if (!UI.wmap) return;
-  if (dvOn()) { dvRenderMap(); return; }
   const mode = wMode(), fills = {};
   for (const c of WORLD_GEO.countries) fills[c.id] = worldFill(c.id);
   UI.wmap.setMode(mode);
@@ -932,6 +935,7 @@ function renderWorld() {
   if (mode === "ticaret" && typeof agMarkers === "function") mk.push(...agMarkers());
   if (typeof warMarkers === "function") mk.push(...warMarkers());
   UI.wmap.setMarkers(mk);
+  if (typeof dvLayers === "function") dvLayers();
   document.querySelectorAll("#mapmodes [data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === mode));
   const cur = document.querySelector("#mapmodes .mm-cur span"); if (cur) cur.textContent = WORLD_MODES.find((m) => m[0] === mode)[1];
   renderWorldLegend();
@@ -939,7 +943,8 @@ function renderWorld() {
 function renderWorldLegend() {
   const el = $("#legend"), mode = wMode();
   let h;
-  if (mode === "siyasi") {
+  if (opsOn()) h = dvLegendHTML();
+  else if (mode === "siyasi") {
     const lead = S.parties.filter((p) => PLATES.some((id) => leaderOf(id).id === p.id));
     h = `<div class="lg-t">Dünya siyasi haritası</div><div class="muted">Türkiye'de illerde önde olan parti · Türkiye'ye yaklaş ya da bir ile dokun: il haritası açılır</div><div class="lg-items" style="margin-top:5px">${lead.map((p) => `<span>${patSwatch(p.id, p.color)}${esc(p.short)}</span>`).join("")}</div>`;
   } else if (mode === "gurbet") h = `<div class="lg-t">Yurt dışı kayıtlı seçmen · ${nfTR1.format(gurbetTotal() / 1000)} milyon</div><div class="ramp" style="background:linear-gradient(90deg,#efe2bf,#c2410c)"></div><div class="ramp-l"><span>10 bin</span><span>1,5 milyon</span></div><div class="lg-items" style="margin-top:6px"><span><i style="background:${PL().color};border-radius:50%"></i>${esc(PL().short)} desteği</span></div>`;
@@ -948,13 +953,13 @@ function renderWorldLegend() {
   else if (mode === "blok") h = `<div class="lg-t">Bloklar</div><div class="lg-items">${W_BLOC_ORDER.map((k) => `<span><i style="background:${W_BLOCS[k].c}"></i>${wBlocShort(k)}</span>`).join("")}</div>`;
   else h = `<div class="lg-t">Türkiye ile ilişkiler</div><div class="ramp" style="background:linear-gradient(90deg,#d63c3c,#e6dfcf,#159a63)"></div><div class="ramp-l"><span>Gergin</span><span>Çok yakın</span></div>`;
   el.innerHTML = h;
-  el.classList.toggle("lg-res", mode === "kaynak"); // telefonda gösterge gizli; kaynak seçici yine de görünür
+  el.classList.toggle("lg-res", mode === "kaynak" && !opsOn()); // telefonda gösterge gizli; kaynak seçici yine de görünür
 }
 function buildModeList() {
   const list = document.querySelector("#mapmodes .mm-list"); if (!list) return;
-  const modes = dvOn() ? DV_MODES : worldOn() ? WORLD_MODES : MAP_MODES;
+  const modes = worldOn() ? WORLD_MODES : MAP_MODES;
   list.innerHTML = modes.map(([k, n]) => `<button data-mode="${k}">${n}</button>`).join("");
-  $("#searchInput") && ($("#searchInput").placeholder = dvOn() ? "Ülke ya da bölge ara" : worldOn() ? "Ülke ya da il ara" : "İl ara");
+  $("#searchInput") && ($("#searchInput").placeholder = worldOn() ? "Ülke ya da il ara" : "İl ara");
   const zr = $("#zoomReset"), zw = $("#zoomWorld");
   if (zr) { zr.classList.toggle("on", !worldOn()); zr.setAttribute("aria-label", worldOn() ? "Türkiye haritası" : "Tüm Türkiye"); zr.title = zr.getAttribute("aria-label"); }
   if (zw) { zw.classList.toggle("on", worldOn()); zw.setAttribute("aria-label", worldOn() ? "Tüm dünya" : "Dünya haritası"); zw.title = zw.getAttribute("aria-label"); }
