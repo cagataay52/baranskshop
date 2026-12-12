@@ -136,11 +136,11 @@ Adımlar bir kez tutturulunca işaretli kalır. Gerçek bir partiyle başlarsan 
   dokununca ay sonu tahmini açılır: kalan gün, kullanılmayan eylemler, tahmini gelir-gider ve reklam, ay
   sonundaki hazine, açılacak yatırımlar, dikkat isteyen belediyeler ve yaklaşan seçim.
 - **Zaman akışı:** "Ayı bitir" düğmesi yok; zaman gün gün akar. Alt çubukta durdur / başlat düğmesi ve 1×, 2×,
-  3× hız seçenekleri bulunur (1×'te bir gün 1,5 saniye, 3×'te yarım saniyeden kısa). Tarih gün olarak görünür,
+  3×, 5× hız seçenekleri bulunur (1×'te bir gün 1,5 saniye, bir ay yaklaşık 45 saniye; 5×'te bir ay 9 saniye). Tarih gün olarak görünür,
   çubuğun üstündeki ince şerit ayın ne kadarının geçtiğini gösterir. Ay bitince rakipler hamle yapar, ay sonu
   özeti ve gündem olayları gelir. Bir pencere ya da karar ekranı açıkken zaman kendiliğinden bekler, sekme
   arka plana geçince durur. Ayın bitmesine beş gün kala kullanılmamış eylem puanı varsa kısa bir uyarı çıkar.
-  Klavyede boşluk tuşu durdurur / başlatır, 1-2-3 tuşları hızı seçer. Menüden "Her ay başında durdur" açılırsa
+  Klavyede boşluk tuşu durdurur / başlatır, 1, 2, 3 ve 5 tuşları hızı seçer. Menüden "Her ay başında durdur" açılırsa
   her ay sonunda zaman kendiliğinden durur. Yatay telefonda düğmeler haritanın altında yüzen bir kapsülde,
   kitap açıkken kitabın üst çubuğunda durur.
 - **Görünüm:** yatırımlar katmanına göre renklenir (parti rengi, belediye yeşili, devlet kırmızısı). Liderler
@@ -392,7 +392,7 @@ medya paylaşımları liderlerin ağzından değil, parti sözcüleri ve basın 
 | `manifest.webmanifest`, `sw.js`, `icons/` | Kurulabilir uygulama ve çevrimdışı önbellek |
 | `js/ui.js` | Oyun arayüzü ve paneller, münazara stüdyosu, gazete ve gündem akışı |
 | `js/sayfa.js` | Kaydırmasız arayüz: taşan panel ve pencereleri küçültür ya da sayfalara böler, sayfa çubuğu ve hareketleri |
-| `js/zaman.js` | Zaman akışı: gün gün ilerleyen takvim, durdur / 1× / 2× / 3× hız, bekleme kuralları, klavye kısayolları |
+| `js/zaman.js` | Zaman akışı: gün gün ilerleyen takvim, durdur / 1× / 2× / 3× / 5× hız, bekleme kuralları, klavye kısayolları |
 | `js/pencere.js` | Menü penceresi: başlık, bölüm listesi ve bölümler arası geçiş |
 | `js/creator.js` | Karakter ve parti oluşturma |
 | `js/election.js` | Seçim gecesi ekranları, sandık sayacı, zafer balkonu ve boş salon sahneleri |

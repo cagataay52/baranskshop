@@ -1,11 +1,13 @@
 /* SANDIK — zaman akışı.
-   Takvim gün gün ilerler: durdur, 1×, 2×, 3×. Ay bitince ay sonu kendiliğinden işler (onEndTurn).
+   Takvim gün gün ilerler: durdur, 1×, 2×, 3×, 5×. Ay bitince ay sonu kendiliğinden işler (onEndTurn).
    Pencere açıkken, ay geçişinde, seçim ekranında ve sekme arka plandayken zaman durur.
    S.day: ayın günü. Hız kayda yazılmaz; oyun her açılışta durmuş başlar. */
 
-const TIME_DAY_MS = [0, 1500, 750, 375]; // bir günün süresi (ms): ay ≈ 45 / 22 / 11 sn
+const TIME_SPEEDS = [1, 2, 3, 5];
+const TIME_DAY_MS = 1500; // 1×'te bir günün süresi (ms): ay ≈ 45 / 22 / 15 / 9 sn
+const timeDayMs = (v) => TIME_DAY_MS / v;
 const TM = { spd: 0, last: 1, t: 0, pend: 0, warned: -1, bound: false };
-try { TM.last = Math.min(3, Math.max(1, +localStorage.getItem("sandik_spd") || 1)); } catch (e) {}
+try { const v = +localStorage.getItem("sandik_spd"); if (TIME_SPEEDS.includes(v)) TM.last = v; } catch (e) {}
 
 const monthDays = (y, m) => new Date(y, m + 1, 0).getDate();
 const timeDay = () => (S && S.day ? S.day : 1);
@@ -32,17 +34,19 @@ function timeBlocked() {
 }
 
 function setSpeed(v, quiet) {
-  v = Math.max(0, Math.min(3, v | 0));
+  v = TIME_SPEEDS.includes(v | 0) ? v | 0 : 0;
   const was = TM.spd;
   TM.spd = v;
   if (v) { TM.last = v; try { localStorage.setItem("sandik_spd", String(v)); } catch (e) {} }
   clearTimeout(TM.t); TM.t = 0;
-  if (v) TM.t = setTimeout(timeStep, TIME_DAY_MS[v]);
+  if (v) TM.t = setTimeout(timeStep, timeDayMs(v));
   else if (was && gameShown()) saveGame();
   if (!quiet && was !== v) { if (typeof SFX !== "undefined") SFX.click(); if (v && !was && typeof tutEvent === "function") tutEvent("play"); }
   timeSync();
 }
 const timeToggle = () => setSpeed(TM.spd ? 0 : TM.last);
+/* kitap çubuğundaki tek düğme hızları sırayla gezer: 1× → 2× → 3× → 5× → 1× */
+const timeNext = (v) => TIME_SPEEDS[(TIME_SPEEDS.indexOf(v) + 1) % TIME_SPEEDS.length];
 
 function timeStep() {
   TM.t = 0;
@@ -57,7 +61,7 @@ function timeStep() {
     if (dim - d === 4 && S.ap > 0 && TM.warned !== S.turn) { TM.warned = S.turn; toast(`Ayın bitmesine 5 gün: ${S.ap} eylem puanın duruyor`, ""); }
     timeSync();
   }
-  if (TM.spd) TM.t = setTimeout(timeStep, TIME_DAY_MS[TM.spd]);
+  if (TM.spd) TM.t = setTimeout(timeStep, timeDayMs(TM.spd));
 }
 
 function timeMonthEnd() {
@@ -85,7 +89,7 @@ function timeSync() {
 
 function timeClockHTML() {
   return `<button class="tc-pp" type="button" data-tc="pp" aria-label="Zamanı başlat">${icon("play", 18, 2.2)}</button>
-    <span class="tc-seg" role="group" aria-label="Zaman hızı">${[1, 2, 3].map((v) => `<button type="button" data-spd="${v}" aria-pressed="false" title="${v}× hız (${v})">${v}×</button>`).join("")}</span>
+    <span class="tc-seg" role="group" aria-label="Zaman hızı">${TIME_SPEEDS.map((v) => `<button type="button" data-spd="${v}" aria-pressed="false" title="${v}× hız (${v})">${v}×</button>`).join("")}</span>
     <button class="tc-cy" type="button" data-tc="cy" aria-label="Hızı değiştir">1×</button>`;
 }
 
@@ -99,11 +103,11 @@ function bindTime() {
   document.addEventListener("click", (e) => {
     const b = e.target.closest(".tclock button, .bb-tc button"); if (!b) return;
     if (b.dataset.tc === "pp") timeToggle();
-    else if (b.dataset.tc === "cy") setSpeed(TM.spd ? (TM.spd % 3) + 1 : TM.last % 3 + 1);
+    else if (b.dataset.tc === "cy") setSpeed(timeNext(TM.spd || TM.last));
     else if (b.dataset.spd) setSpeed(TM.spd === +b.dataset.spd ? 0 : +b.dataset.spd);
     buzz(8);
   });
-  /* klavye: Boşluk durdurur/başlatır, 1-2-3 hızı seçer */
+  /* klavye: Boşluk durdurur/başlatır, 1-2-3 ve 5 hızı seçer (4 de 5×) */
   document.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || !gameShown() || document.querySelector(".modal-back")) return;
     const t = e.target;
@@ -112,6 +116,7 @@ function bindTime() {
       if (t && t.closest && t.closest("button, a, [role=button], [tabindex]") && t !== document.body) return;
       e.preventDefault(); timeToggle();
     } else if (e.key === "1" || e.key === "2" || e.key === "3") setSpeed(+e.key);
+    else if (e.key === "4" || e.key === "5") setSpeed(5);
   });
   /* sekme arka plana geçince kayıt; geri gelince göstergeler tazelenir */
   document.addEventListener("visibilitychange", () => { if (document.hidden) { if (gameShown() && TM.spd) saveGame(); } else timeSync(); });

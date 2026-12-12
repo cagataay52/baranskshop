@@ -1486,8 +1486,12 @@ button { -webkit-tap-highlight-color: transparent; }
 .turnbar .tb-info { min-width: 0; container-type: inline-size; }
 /* dar alt çubukta (1024 px masaüstü gibi) yazı kısalır: "7 eylem puanı" */
 @container (max-width: 170px) { .tb-lg { display: none; } }
+/* tarih ve durum rozeti yan yana sığmıyorsa rozet gizlenir (durum oynat düğmesinden ve seçili hızdan okunur) */
+@container (max-width: 185px) { .tb-st { display: none; } }
 .tb-l1, .tb-l2 { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
-.tb-l2 > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* ikinci satır sığmazsa kesilmez, alt satıra geçer */
+.tb-l2 { white-space: normal; }
+.tb-l2 > span { min-width: 0; overflow-wrap: break-word; }
 .tb-l1 > b { flex: none; }
 .tb-prog { position: absolute; left: 0; right: 0; top: -1px; height: 3px; overflow: hidden; pointer-events: none; background: rgba(255, 255, 255, 0.06); }
 .tb-prog b { display: block; height: 100%; background: var(--acc, var(--party)); transform-origin: 0 50%; transform: scaleX(0); transition: transform 0.3s linear, opacity 0.2s; }
@@ -1524,7 +1528,14 @@ button { -webkit-tap-highlight-color: transparent; }
   .tc-seg button { min-width: 34px; height: 34px; padding: 0 6px; font-size: 13.5px; }
 }
 @media (max-width: 420px) and (min-height: 521px) { .tb-st { display: none; } .tclock { gap: 6px; } }
-@media (max-width: 340px) and (min-height: 521px) { .tc-seg button { min-width: 30px; padding: 0 4px; } }
+/* dar masaüstü paneli (≤1100 px, panel 360 px): dört hız düğmesi ve tarih yan yana sığsın */
+@media (min-width: 861px) and (max-width: 1100px) and (min-height: 521px) {
+  .turnbar .tb-st { display: none; }
+  .tclock { gap: 6px; }
+  .tc-pp { width: 40px; height: 40px; }
+  .tc-seg button { min-width: 32px; height: 34px; padding: 0 5px; font-size: 13.5px; }
+}
+@media (max-width: 340px) and (min-height: 521px) { .tclock { gap: 4px; } .tc-pp { width: 38px; height: 38px; } .tc-seg { padding: 2px; } .tc-seg button { min-width: 28px; padding: 0 3px; font-size: 12.5px; } }
 /* kitap çubuğundaki küçük kopya (yatay telefon) */
 .bb-tc { display: none; }
 .bb-tc .tc-cy { display: block; min-width: 34px; height: 30px; padding: 0 6px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); color: var(--ink); font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; }
