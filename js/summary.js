@@ -143,7 +143,7 @@ function turnToasts(D) {
   D.ach.forEach((x) => toast(`Başarım: ${x}`, "ok"));
 }
 
-/* ---------- Ay bitir önizlemesi: eylem puanı kalmışken ayı bitirmeden önce ---------- */
+/* ---------- Ay sonu tahmini: tarihe dokununca açılır ---------- */
 function forecastMonth() {
   const fin = monthFin(true), inc = fin.aidat + fin.bagis + fin.hazine, out = fin.gider + fin.bakim;
   let ad = typeof adBudget === "function" ? adBudget(inc, S.money + fin.net) : 0; // tanıtım ekibi bu ayın gelirinden pay alır
@@ -159,6 +159,7 @@ function forecastMonth() {
   return { inc, out, ad, net: fin.net - ad, done, alerts, el: { n: el.n, m: monthsTo(el.d) - 1 } };
 }
 function eotPreviewHTML() {
+  const left = monthDays(S.date.y, S.date.m) - timeDay();
   const F = forecastMonth(), nx = S.date.m === 11 ? { y: S.date.y + 1, m: 0 } : { y: S.date.y, m: S.date.m + 1 };
   const sg = (v) => (v >= 0 ? "+" : "−") + fmtMoney(Math.abs(v));
   const items = [];
@@ -167,25 +168,23 @@ function eotPreviewHTML() {
   if (F.done.length > 3) items.push(`<li>${icon("plus", 16)}<span>ve ${F.done.length - 3} yatırım daha</span></li>`);
   if (F.alerts) items.push(`<li class="warn">${icon("office", 16)}<span>${F.alerts} belediye dikkat istiyor</span></li>`);
   if (F.el.m >= 0 && F.el.m <= 2) items.push(`<li class="warn">${icon("ballot", 16)}<span>${F.el.m === 0 ? `${F.el.n} gelecek ay` : `${F.el.n}: ${F.el.m + 1} ay kaldı`}</span></li>`);
-  return `<header><div><small>Ay sonu önizlemesi</small><b>Sırada ${fmtDate(nx.y, nx.m)}</b></div><button class="x" data-eot="x" aria-label="Kapat">${icon("close", 18)}</button></header>
-  <div class="eot-ap"><span class="ap-dots">${Array.from({ length: S.apMax }, (_, i) => `<i class="${i < S.ap ? "on" : ""}"></i>`).join("")}</span><span>${S.ap ? `<b>${S.ap} eylem puanı</b> kullanılmadı; gelecek aya geçmez.` : "Bu ayın bütün eylemleri yapıldı."}</span></div>
+  return `<header><div><small>Ay sonu tahmini · ${left === 0 ? "bugün" : `${left} gün kaldı`}</small><b>Sırada ${fmtDate(nx.y, nx.m)}</b></div><button class="x" data-eot="x" aria-label="Kapat">${icon("close", 18)}</button></header>
+  <div class="eot-ap"><span class="ap-dots">${Array.from({ length: S.apMax }, (_, i) => `<i class="${i < S.ap ? "on" : ""}"></i>`).join("")}</span><span>${S.ap ? `<b>${S.ap} eylem puanın</b> duruyor; gelecek aya geçmez.` : "Bu ayın bütün eylemleri yapıldı."}</span></div>
   <div class="eot-fin"><div><small>Gelir</small><b class="up">${sg(F.inc)}</b></div><div><small>Gider</small><b class="down">${sg(-F.out)}</b></div>${F.ad > 0 ? `<div><small>Reklam</small><b class="down">${sg(-F.ad)}</b></div>` : ""}</div>
   <div class="eot-tot"><span>Ay sonunda hazine</span><b>≈ ${fmtMoney(S.money + F.net)}</b><em class="${F.net >= 0 ? "up" : "down"}">${sg(F.net)}</em></div>
   ${items.length ? `<ul class="eot-list">${items.join("")}</ul>` : ""}
-  <footer><button class="btn ghost" data-eot="x">Geri dön</button><button class="btn primary" data-eot="go">${S.ap ? "Yine de bitir" : "Ayı bitir"} ${icon("chev", 16)}</button></footer>`;
+  <footer><button class="btn ghost" data-eot="x">Kapat</button><button class="btn primary" data-eot="go">${TM.spd ? `${icon("pause", 16, 2.2)} Zamanı durdur` : `${icon("play", 16, 2.2)} Zamanı başlat`}</button></footer>`;
 }
 function eotOpen() { return !!document.getElementById("eotPre"); }
 function showEotPreview() {
   hideEotPreview(true);
   const el = document.createElement("div");
-  el.id = "eotPre"; el.className = "eot-pre"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Ay sonu önizlemesi");
+  el.id = "eotPre"; el.className = "eot-pre"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Ay sonu tahmini");
   el.innerHTML = eotPreviewHTML();
   document.querySelector("#scr-game .turnbar").appendChild(el);
-  $("#endTurn").classList.add("armed");
-  UI.warnedAP = true; clearTimeout(UI.warnT);
   el.addEventListener("click", (e) => {
     const b = e.target.closest("[data-eot]"); if (!b) return;
-    if (b.dataset.eot === "go") { hideEotPreview(true); UI.warnedAP = true; onEndTurn(); }
+    if (b.dataset.eot === "go") { hideEotPreview(); timeToggle(); }
     else { SFX.click(); hideEotPreview(); }
   });
   buzz(18);
@@ -193,9 +192,7 @@ function showEotPreview() {
 function hideEotPreview(keep) {
   const el = document.getElementById("eotPre");
   if (el) el.remove();
-  const b = document.getElementById("endTurn"); if (b) b.classList.remove("armed");
-  if (!keep) UI.warnedAP = false;
 }
-/* dışarı dokununca ya da Esc ile kapanır; "Ayı bitir" düğmesine ikinci basış ayı bitirir */
-document.addEventListener("pointerdown", (e) => { if (eotOpen() && !e.target.closest("#eotPre, #endTurn, #tbInfo")) hideEotPreview(); }, true);
+/* dışarı dokununca ya da Esc ile kapanır */
+document.addEventListener("pointerdown", (e) => { if (eotOpen() && !e.target.closest("#eotPre, #tclock, #tbInfo")) hideEotPreview(); }, true);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && eotOpen()) hideEotPreview(); });

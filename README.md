@@ -132,10 +132,17 @@ Adımlar bir kez tutturulunca işaretli kalır. Gerçek bir partiyle başlarsan 
   Telefonda eylemlerde ve seçim sonuçlarında kısa titreşim (menüden kapatılabilir).
 - **Ay sonu özeti:** her ayın sonunda gazete manşeti, anket (küçük grafikle), hazine, sıralama, biten
   yatırımlar (buradan açılış törenine gidilebilir), belediye raporu, reklam harcaması, Meclis oylaması,
-  başarımlar, gündem ve önümüzdeki ayın takvimi tek ekranda. Menüden kapatılabilir. Eylem puanı kalmışken
-  "Ayı bitir"e basınca önce önizleme açılır: kullanılmayan eylemler, tahmini gelir-gider ve reklam, ay sonundaki
-  hazine, açılacak yatırımlar, dikkat isteyen belediyeler ve yaklaşan seçim. Alt çubuktaki tarihe dokunarak da
-  açılır; ikinci basış ayı bitirir.
+  başarımlar, gündem ve önümüzdeki ayın takvimi tek ekranda. Menüden kapatılabilir. Alt çubuktaki tarihe
+  dokununca ay sonu tahmini açılır: kalan gün, kullanılmayan eylemler, tahmini gelir-gider ve reklam, ay
+  sonundaki hazine, açılacak yatırımlar, dikkat isteyen belediyeler ve yaklaşan seçim.
+- **Zaman akışı:** "Ayı bitir" düğmesi yok; zaman gün gün akar. Alt çubukta durdur / başlat düğmesi ve 1×, 2×,
+  3× hız seçenekleri bulunur (1×'te bir gün 1,5 saniye, 3×'te yarım saniyeden kısa). Tarih gün olarak görünür,
+  çubuğun üstündeki ince şerit ayın ne kadarının geçtiğini gösterir. Ay bitince rakipler hamle yapar, ay sonu
+  özeti ve gündem olayları gelir. Bir pencere ya da karar ekranı açıkken zaman kendiliğinden bekler, sekme
+  arka plana geçince durur. Ayın bitmesine beş gün kala kullanılmamış eylem puanı varsa kısa bir uyarı çıkar.
+  Klavyede boşluk tuşu durdurur / başlatır, 1-2-3 tuşları hızı seçer. Menüden "Her ay başında durdur" açılırsa
+  her ay sonunda zaman kendiliğinden durur. Yatay telefonda düğmeler haritanın altında yüzen bir kapsülde,
+  kitap açıkken kitabın üst çubuğunda durur.
 - **Görünüm:** yatırımlar katmanına göre renklenir (parti rengi, belediye yeşili, devlet kırmızısı). Liderler
   duruma göre yüz ifadesi takınır (anket yükselince gülümser, seçim kaybında üzülür, gündemde düşünceli).
   Gündem olayları haber kanalı çerçevesinde, canlı yayın etiketi ve kayan haber bandıyla gelir. Açılış ekranı
@@ -144,7 +151,7 @@ Adımlar bir kez tutturulunca işaretli kalır. Gerçek bir partiyle başlarsan 
   boyunca sığ su şeridi, bej-gri komşu ülkeler, koyu kıyı çizgisi, büyük harfli il adları, komşu ülke ve deniz
   adları; seçili il altın renkli bir çizgiyle belirir. Arayüz haritanın üstünde yüzen yarı saydam cam
   kapsüllerden oluşur: üst çubukta parti ve kaynaklar, sağda (telefonda altta) cam panel, parti renginde
-  "Ayı bitir" düğmesi. Yatay telefonda sekmeler haritanın üstünde yüzen bir cam dokta durur, harita dokun
+  zaman düğmesi. Yatay telefonda sekmeler haritanın üstünde yüzen bir cam dokta durur, harita dokun
   altından ekranın kenarına kadar uzanır. Menüden hava ve gece efektleri kapatılınca cam bulanıklığı da kapanır.
 - **Kaydırmasız arayüz:** oyunda hiçbir panel, pencere ya da liste kaydırılmaz. İçerik biraz taşıyorsa yazılar
   ve çizimler orantılı olarak küçülür; çok taşıyorsa içerik sayfalara bölünür ve altta "‹ • • • ›" sayfa çubuğu
@@ -155,6 +162,12 @@ Adımlar bir kez tutturulunca işaretli kalır. Gerçek bir partiyle başlarsan 
   bir kart (ör. Meclis dağılımı ve partilerin listesi) sayfa ortasında ikiye bölünmez; gerekirse yeni sayfaya
   geçer ve yazıları biraz küçülerek tek sayfaya sığar. Yalnızca hiçbir sayfaya sığmayacak kadar uzun listeler
   bölünür.
+- **Menü penceresi:** bir sekmeye dokununca açılan pencerenin üstünde sekmenin simgesi, adı ve o sayfadaki
+  bölüm yazar; sağdaki "Bölümler" düğmesi sekmedeki bütün bölümlerin listesini açar, her bölümün yanında hangi
+  sayfada olduğu görünür ve dokununca o sayfaya gidilir. Kısa bölümler aynı sayfada birlikte durur, boş sayfa
+  kalmaz. Masaüstünde, dikey telefonda ve yatay telefonun kitap görünümünde aynı düzen kullanılır. Hiçbir yazı
+  kutusundan ya da ekrandan taşmaz: uzun adlar alt satıra geçer, kısaltma yerine kartlar küçülür ya da sayfa
+  eklenir.
 - **Erişilebilirlik ve tema:** menüden renk körü desenleri (her parti haritada ayrı bir taramayla), üç yazı
   boyutu ve koyu / açık / sistem teması seçilir.
 - **Eskitme efekti:** oyun hafifçe eskimiş bir kâğıt gibi görünür: ince kâğıt dokusu ve lifler, köşelerde hafif
@@ -255,7 +268,7 @@ Adımlar bir kez tutturulunca işaretli kalır. Gerçek bir partiyle başlarsan 
   genel merkez balkonunda kollarını kaldırmış lider, bayraklı kalabalık, havai fişek ve konfeti; kaybedince
   zafer gecesi için hazırlanmış ama boş kalan salon: devrik sandalyeler, sönmüş balonlar, camda yağmur ve
   televizyonda kazanan. Yarışmadığın seçimde kazananın balkonu görünür.
-- **Parti rengi:** ana düğmeler, seçili sekme, "Ayı bitir" düğmesi ve kart başlıklarındaki simgeler parti
+- **Parti rengi:** ana düğmeler, seçili sekme, zaman düğmesi ve kart başlıklarındaki simgeler parti
   renginde (çok koyu ya da çok açık renkler temaya göre okunur hâle getirilir). Seçime üç ay ve daha az
   kala haritanın üstünde parti rengi, beyaz ve al flamalar sallanır; üst çubukta geri sayım rozeti yanar.
 - **Ay geçişi:** ay bitince duvar takviminden eski ayın yaprağı koparılıp düşer, altından yeni ay çıkar.
@@ -371,7 +384,7 @@ medya paylaşımları liderlerin ağzından değil, parti sözcüleri ve basın 
 | `js/media.js` | Tanıtım ekibi: otomatik reklam bütçesi, kanallar, hedefleme, kampanya filmi, reklam raporu ve olayları |
 | `js/invest.js` | Yeni yatırımlar, il özellikleri, seviyeler, sinerjiler, bakım gideri ve açılış töreni |
 | `js/anim.js` | Hızlı tren ağı, harita reklam efektleri, açılış töreni ekranı ve reklam filmi |
-| `js/summary.js` | Ay sonu özeti ve ay bitir önizlemesi: ayın olaylarını toplar, manşet seçer, gelecek ayı tahmin eder |
+| `js/summary.js` | Ay sonu özeti ve ay sonu tahmini: ayın olaylarını toplar, manşet seçer, gelecek ayı tahmin eder |
 | `js/feel.js` | Mikro geri bildirim: sayan sayılar, uçan para, eylem puanı animasyonu, titreşim |
 | `js/prefs.js` | Görünüm ayarları: tema, yazı boyutu, renk körü desenleri |
 | `js/fx.js`, `js/music.js` | Miting ve otobüs animasyonları, gece-gündüz ve hava, ay geçişi takvimi; seçim şarkısı stüdyosu |
@@ -379,6 +392,8 @@ medya paylaşımları liderlerin ağzından değil, parti sözcüleri ve basın 
 | `manifest.webmanifest`, `sw.js`, `icons/` | Kurulabilir uygulama ve çevrimdışı önbellek |
 | `js/ui.js` | Oyun arayüzü ve paneller, münazara stüdyosu, gazete ve gündem akışı |
 | `js/sayfa.js` | Kaydırmasız arayüz: taşan panel ve pencereleri küçültür ya da sayfalara böler, sayfa çubuğu ve hareketleri |
+| `js/zaman.js` | Zaman akışı: gün gün ilerleyen takvim, durdur / 1× / 2× / 3× hız, bekleme kuralları, klavye kısayolları |
+| `js/pencere.js` | Menü penceresi: başlık, bölüm listesi ve bölümler arası geçiş |
 | `js/creator.js` | Karakter ve parti oluşturma |
 | `js/election.js` | Seçim gecesi ekranları, sandık sayacı, zafer balkonu ve boş salon sahneleri |
 | `js/avatar.js`, `js/flag.js`, `js/scene.js`, `js/map.js` | Çizim katmanları |

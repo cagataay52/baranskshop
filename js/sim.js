@@ -443,7 +443,7 @@ const termLimited = (pid) => pid === S.president && S.presTerms >= 2 && !S.early
 function generalEligible() { return officeCount() >= 41; }
 
 /* ---------- Ay sonu ---------- */
-/* aylık parti bütçesi; pending: bu ay açılacak il başkanlıklarını da say (ay bitir önizlemesi) */
+/* aylık parti bütçesi; pending: bu ay açılacak il başkanlıklarını da say (ay sonu tahmini) */
 function monthFin(pending = false) {
   const P = PL(), ns = nationalShares();
   const offLv = PLATES.reduce((t, id) => t + S.prov[id].off + (pending && S.prov[id].offP ? 1 : 0), 0);

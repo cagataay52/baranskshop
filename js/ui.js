@@ -128,6 +128,7 @@ function startGameUI() {
     window.addEventListener("resize", () => { if (UI.sheet === "full") syncSheetFull(); });
     UI.hudRO.observe(hud);
   }
+  timeReset();
   UI.tab = "il"; UI.sel = null; setSheet("half"); setBook(false);
   if (UI.lv === "world") UI.mxHow = { instant: true };
   UI.map.select(null);
@@ -176,7 +177,8 @@ function bindGameUI() {
      Dünya düğmesi: il haritasından dünyaya çıkar, dünyadaysan bütün dünyayı gösterir. */
   $("#zoomReset").addEventListener("click", () => { if (worldOn()) mapToTurkey(); else UI.map.reset(); });
   $("#zoomWorld").addEventListener("click", () => { SFX.click(); if (worldOn()) { if (UI.wsel) { UI.wsel = null; renderPanel(); } UI.wmap.flyTo(worldDest(), 700); } else mapToWorld({ dest: "" }); });
-  $("#endTurn").addEventListener("click", onEndTurn);
+  bindTime();
+  bindMW();
   $("#tbInfo").addEventListener("click", () => { if (turnBusy) return; SFX.click(); if (eotOpen()) hideEotPreview(); else showEotPreview(); });
   $("#panel").addEventListener("click", onPanelClick);
   $("#panel").addEventListener("scroll", dtabStuck, { passive: true });
@@ -294,10 +296,10 @@ function renderHUD() {
   /* seçime üç ay ve daha az kala: flamalar ve geri sayım rozeti */
   const hot = mt >= 0 && mt <= 3;
   document.documentElement.classList.toggle("el-season", hot);
-  $("#hud-party").innerHTML = `<div class="ava">${renderAvatar(leaderLook(P), { crop: "head", w: 44, h: 44, bg: P.color, mood })}</div><div><b>${esc(P.short)}</b><small>${esc(P.leader.name)}${S.president === "p" ? " · Cumhurbaşkanı" : ""}</small></div>`;
+  $("#hud-party").innerHTML = `<div class="ava">${renderAvatar(leaderLook(P), { crop: "head", w: 44, h: 44, bg: P.color, mood })}</div><div><b>${esc(P.short)}</b><small>${esc(P.leader.name)}</small></div>`;
   const fin = S.fin, sdNow = specialDay(S.date.y, S.date.m);
   $("#hud-stats").innerHTML = `
-    <div class="stat s-date" title="${sdNow ? esc(specialDays(S.date.y, S.date.m).map((x) => x.name).join(" · ")) : "Tarih"}">${icon("calendar", 18)}<div><div class="v">${fmtDate(S.date.y, S.date.m)}</div><div class="l">${sdNow ? `<span class="sd-l">${esc(sdNow.short)}</span> · ` : fxEnabled() ? `${weatherNow().name} · ` : ""}Tur ${S.turn + 1}</div></div></div>
+    <div class="stat s-date" title="${sdNow ? esc(specialDays(S.date.y, S.date.m).map((x) => x.name).join(" · ")) : "Tarih"}">${icon("calendar", 18)}<div><div class="v">${fmtDay()}</div><div class="l">${sdNow ? `<span class="sd-l">${esc(sdNow.short)}</span> · ` : fxEnabled() ? `${weatherNow().name} · ` : ""}Tur ${S.turn + 1}</div></div></div>
     <div class="stat s-money" title="Parti hazinesi">${icon("coin", 18)}<div><div class="v">${fmtMoney(S.money)}</div><div class="l">${fin ? `<span class="${fin.net >= 0 ? "up" : "down"} d">${fin.net >= 0 ? "+" : ""}${nfTR1.format(fin.net)}</span> aylık` : "Hazine"}</div></div></div>
     <div class="stat s-ap" title="Eylem puanı">${icon("bolt", 18)}<div><div class="ap-dots">${Array.from({ length: S.apMax }, (_, i) => `<i class="${i < S.ap ? "on" : ""}"></i>`).join("")}</div><div class="l">${S.ap}/${S.apMax} eylem</div></div></div>
     <div class="stat s-poll" title="Ulusal anket">${icon("chart", 18)}<div><div class="v">${fmtPct(last)}</div><div class="l"><span class="d ${dp >= 0 ? "up" : "down"}">${dp >= 0 ? "▲" : "▼"} ${nfTR1.format(Math.abs(dp))}</span> anket</div></div></div>
@@ -393,7 +395,7 @@ function renderLegend() {
   } else if (UI.mode === "degisim") {
     const ids = PLATES.slice().sort((a, b) => provDelta(b) - provDelta(a));
     const up = ids.filter((id) => provDelta(id) >= 0.002).length, dn = ids.filter((id) => provDelta(id) <= -0.002).length;
-    h = `<div class="lg-t">${esc(PL().short)} desteğinde son ay</div><div class="ramp" style="background:linear-gradient(90deg,#d63c3c,#ece6da,#159a63)"></div><div class="ramp-l"><span>−2,5 puan</span><span>+2,5 puan</span></div><div class="muted" style="margin-top:5px">${S.prevSh ? `${up} ilde yükseliş, ${dn} ilde düşüş${provDelta(ids[0]) > 0.002 ? ` · en çok: ${esc(PROVS[ids[0]].name)}` : ""}` : "Ayı bitirince değişim görünür."}</div>`;
+    h = `<div class="lg-t">${esc(PL().short)} desteğinde son ay</div><div class="ramp" style="background:linear-gradient(90deg,#d63c3c,#ece6da,#159a63)"></div><div class="ramp-l"><span>−2,5 puan</span><span>+2,5 puan</span></div><div class="muted" style="margin-top:5px">${S.prevSh ? `${up} ilde yükseliş, ${dn} ilde düşüş${provDelta(ids[0]) > 0.002 ? ` · en çok: ${esc(PROVS[ids[0]].name)}` : ""}` : "Ay bitince değişim görünür."}</div>`;
   } else if (UI.mode === "firsat") {
     const top = PLATES.filter((id) => provOpp(id) > 0).sort((a, b) => provOpp(b) - provOpp(a)).slice(0, 3);
     h = `<div class="lg-t">Kazanılabilir iller</div><div class="ramp" style="background:linear-gradient(90deg,#f6e7c1,#ff9f1c,#d7263d)"></div><div class="ramp-l"><span>Uzak</span><span>Kıl payı + çok vekil</span></div><div class="lg-items" style="margin-top:5px"><span><i style="background:${mix(LAND, PL().color, 0.5)}"></i>Öndesin</span></div>${top.length ? `<div class="muted" style="margin-top:4px">Öncelik: ${top.map((id) => esc(PROVS[id].name)).join(", ")}</div>` : ""}`;
@@ -475,7 +477,9 @@ function renderPanel() {
   else if (UI.tab === "anket") el.innerHTML = pollsHTML();
   else if (UI.tab === "dunya") el.innerHTML = worldHTML();
   else el.innerHTML = newsHTML();
+  mwBuild(el);
   if (bookMode()) { bookify(el); bookBarSync(); }
+  mwAfter(el);
   if (UI.tab === "anket") drawPollChart();
   dtabStuck();
   renderTut();
@@ -485,7 +489,8 @@ function renderTurnbar() {
   const fin = S.fin;
   const nextEl = monthsTo(S.nextPres) <= monthsTo(S.nextLocal) ? { n: "Genel seçim", d: S.nextPres } : { n: "Yerel seçim", d: S.nextLocal };
   const mt = monthsTo(nextEl.d);
-  $("#tbInfo").innerHTML = `<b>${fmtDate(S.date.y, S.date.m)}</b><br><span class="tb-ap">${S.ap > 0 ? `${S.ap} eylem puanın kaldı` : "Eylem puanın bitti"}</span><span class="tb-next ${mt >= 0 && mt <= 3 ? "hot" : ""}">${mt <= 0 ? `${nextEl.n} bu ay` : mt <= 3 ? `${nextEl.n}e ${mt} ay` : `${nextEl.n}: ${mt} ay`}</span>`;
+  $("#tbInfo").innerHTML = `<div class="tb-l1"><b id="tbDate">${fmtDay()}</b><span id="tbState" class="tb-st"></span></div><div class="tb-l2"><span class="tb-ap">${S.ap > 0 ? `${S.ap} eylem puanı<span class="tb-lg">n kaldı</span>` : "Eylem puanın bitti"}</span><span class="tb-next ${mt >= 0 && mt <= 3 ? "hot" : ""}">${mt <= 0 ? `${nextEl.n} bu ay` : mt <= 3 ? `${nextEl.n}e ${mt} ay` : `${nextEl.n}: ${mt} ay`}</span></div>`;
+  timeSync();
 }
 
 function supportBars(sh, highlight = "p") {
@@ -510,7 +515,7 @@ function provinceHomeHTML() {
   <p>1. İllerde <b>teşkilat</b> aç: genel seçime girmek için en az 41 il gerekir.</p>
   <p>2. <b>Miting</b>, kapı kapı çalışma ve reklamla desteğini artır. Her ay ${S.apMax} eylem puanın var.</p>
   <p>3. <b>Yatırım</b> yap: parti projeleri kalıcı itibar kazandırır. Belediyeyi kazanınca belediye projeleri, cumhurbaşkanı olunca devlet yatırımları açılır.</p>
-  <p class="muted">Ayı bitirdiğinde rakipler de hamle yapar, ekonomi değişir, olaylar yaşanır.</p></div>`;
+  <p class="muted">Ay bitince rakipler de hamle yapar, ekonomi değişir, olaylar yaşanır.</p></div>`;
 }
 
 function calendarCard() {
@@ -692,7 +697,8 @@ function drawPollChart() {
   const draw = () => {
     const W = s.clientWidth, H = s.clientHeight; if (!W) return;
     const data = S.polls.slice(-36);
-    const ml = 30, mr = 48, mt = 10, mb = 22;
+    /* sağdaki parti adları sığsın: en uzun ada göre boşluk (Barlow Condensed ~7,2 px/harf) */
+    const ml = 30, mt = 10, mb = 22, mr = Math.round(Math.min(W * 0.3, Math.max(48, Math.max(...S.parties.map((p) => party(p.id).short.length)) * 7.4 + 12)));
     const max = Math.min(0.7, Math.ceil(Math.max(...data.flatMap((d) => Object.values(d.s))) * 10) / 10 + 0.05);
     const X = (i) => ml + (data.length < 2 ? 0 : (i / (data.length - 1)) * (W - ml - mr));
     const Y = (v) => mt + (1 - v / max) * (H - mt - mb);
@@ -708,9 +714,15 @@ function drawPollChart() {
       g += `<polyline points="${pts}" fill="none" stroke="${P.color}" stroke-width="${k === "p" ? 3.4 : 1.8}" stroke-linejoin="round" stroke-linecap="round" opacity="${k === "p" ? 1 : 0.85}"/>`;
       ends.push({ k, y: Y(data[data.length - 1].s[k] || 0), c: P.color });
     }
+    /* etiketler üst üste binmez ve grafiğin altından taşmaz: aşağı, sonra yukarı itilir */
     ends.sort((a, b) => a.y - b.y);
-    for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
-    for (const e of ends) g += `<text class="lab" x="${W - mr + 6}" y="${e.y + 4}" fill="${shade(e.c, 0.25)}">${esc(party(e.k).short)}</text>`;
+    const gap = Math.min(16, Math.max(11, (H - mt - mb + 8) / Math.max(1, ends.length - 1)));
+    for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < gap) ends[i].y = ends[i - 1].y + gap;
+    const lo = H - mb - 2;
+    for (let i = ends.length - 1; i >= 0; i--) { const lim = i === ends.length - 1 ? lo : ends[i + 1].y - gap; if (ends[i].y > lim) ends[i].y = lim; }
+    for (let i = 0; i < ends.length; i++) { const lim = i === 0 ? mt + 4 : ends[i - 1].y + gap * 0.82; if (ends[i].y < lim) ends[i].y = lim; }
+    const fs = Math.min(14, gap - 1);
+    for (const e of ends) g += `<text class="lab" x="${W - mr + 6}" y="${e.y + 4}" fill="${shade(e.c, 0.25)}" style="font-size:${fs}px">${esc(party(e.k).short)}</text>`;
     s.innerHTML = g;
   };
   if (UI.pollRO) UI.pollRO.disconnect();
@@ -835,15 +847,11 @@ function bindSwipe() {
   pn.addEventListener("touchcancel", () => (t0 = null), { passive: true });
 }
 
+/* ay sonu: zaman akışı ayın son gününden sonra çağırır (js/zaman.js) */
 function onEndTurn() {
   if (turnBusy) return;
-  if (S.ap > 0 && !UI.warnedAP) {
-    // kalan eylem puanı, tahmini gelir-gider, açılacak yatırımlar; ikinci basış ayı bitirir
-    SFX.click(); showEotPreview();
-    return;
-  }
   hideEotPreview();
-  UI.warnedAP = false; clearTimeout(UI.warnT);
+  S.day = 1;
   turnBusy = true;
   SFX.click();
   const pre = { share: S.polls[S.polls.length - 1].s.p, money: S.money, y: S.date.y, m: S.date.m, newsTop: S.news[0] };
@@ -1056,6 +1064,7 @@ function settingsHTML() {
     <section class="set-sec"><h4>${icon("gear", 16)} Oyun</h4>
       ${sw("sound", "Ses", "Efekt sesleri.", SFX.on)}
       ${sw("sum", "Ay sonu özeti", "Her ayın sonunda gazete manşeti, anket, hazine ve ayın olayları.", sumEnabled())}
+      ${sw("mpause", "Her ay başında durdur", "Ay bitince zaman kendiliğinden durur.", pauseAtMonth())}
       ${canVibrate() ? sw("vib", "Titreşim", "Eylemlerde, hatalarda ve seçim sonuçlarında kısa titreşim.", vibOn()) : ""}</section>`;
 }
 function openSettings(from = "game") {
@@ -1078,6 +1087,7 @@ function openSettings(from = "game") {
         if (m === "sound") SFX.on = !SFX.on;
         if (m === "fx") { setFxEnabled(!fxEnabled()); if (inGame) renderHUD(); }
         if (m === "sum") setSumEnabled(!sumEnabled());
+        if (m === "mpause") setPauseAtMonth(!pauseAtMonth());
         if (m === "aged") setAged(!agedOn());
         if (m === "pat") { cyclePref("pat"); rerender(); }
         if (m === "vib") { setVibOn(!vibOn()); buzz(20); }
@@ -1090,7 +1100,7 @@ function openSettings(from = "game") {
 /* Nasıl oynanır: başlık başlık (telefonda kapalı gelir, dokununca açılır) */
 const HELP_SECTIONS = [
   ["Amaç", "Yol haritası dört aşamadır: <b>partini kur</b> (41 ilde teşkilat, anketlerde %7), <b>belediyeleri kazan</b> (10 il belediyesi ve bir büyükşehir), <b>Cumhurbaşkanı ol</b> ve <b>Türkiye'yi yönet</b> (kanun geçir, ekonomiye güveni %55'e çıkar, bir sonraki seçimde iktidarı koru). Üst çubuktaki yol haritası düğmesi nerede olduğunu gösterir. Gerçek bir partinin başında başlarsan o partinin geçtiği aşamalar tamamlanmış sayılır; sıfırdan kendi partini de kurabilirsin."],
-  ["Bir ay nasıl geçer?", "Her ay eylem puanların ve hazinenle hamle yaparsın. Ayı bitirince rakipler de kampanya yapar, ekonomi değişir, gündem olayları çıkar."],
+  ["Zaman nasıl akar?", "Takvim gün gün ilerler. Alttaki zaman düğmeleriyle durdurur ya da 1×, 2×, 3× hızı seçersin (klavyede Boşluk ve 1, 2, 3). Bir pencere açıkken zaman kendiliğinden durur. Her ay eylem puanların ve hazinenle hamle yaparsın; kullanılmayan eylem puanı gelecek aya geçmez. Ay bitince rakipler de kampanya yapar, ekonomi değişir, gündem olayları çıkar."],
   ["Teşkilat ve miting", "<b>Teşkilat</b> bir ildeki örgüt gücündür; oyları kalıcı biçimde artırır. Genel seçime girmek için en az 41 ilde teşkilat gerekir. <b>Miting</b> o ilde ve komşu illerde hızlı ama geçici destek sağlar; aynı ile üst üste gitmek etkiyi düşürür. Seçimden önceki son 3 ay mitingler daha etkilidir."],
   ["Yatırımlar", "Yatırımlar kalıcı itibar kazandırır. Halkın önceliklerine uyan projeler daha etkilidir. Belediyeyi kazandığında o ilin bütçesiyle belediye projeleri, Cumhurbaşkanı olduğunda devlet bütçesiyle büyük yatırımlar yaparsın."],
   ["Seçimler", "Cumhurbaşkanlığı ve milletvekili seçimi Mayıs 2028, yerel seçim Mart 2029; sonra beş yılda bir. Cumhurbaşkanlığında ilk turda %50'yi geçen kazanır, geçemezse en yüksek iki aday ikinci tura kalır. Aday gösterebilmek için Meclis grubu (20 vekil), son seçimde %5 ya da 100.000 imza gerekir. Vekiller her ilde D'Hondt yöntemiyle dağıtılır; %7 barajı tek başına ya da ittifak toplamıyla aşılır."],

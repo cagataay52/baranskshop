@@ -358,7 +358,7 @@ const munBadKey = () => (S.munRep && S.munRep.badKeys ? S.munRep.badKeys.join(",
 
 function munSmall(id) {
   const ps = S.prov[id], M = ps.may;
-  return `${M ? esc(M.name) + (M.manual ? " · elle" : "") + " · " : ""}${POL_SHORT[ps.pol || "dengeli"]}${dirActive(ps) && M && !M.manual ? " (talimat)" : ""} · ${fmtMoney(ps.bud)}`;
+  return `${M ? `<span>${esc(M.name)}${M.manual ? " · elle" : ""}</span>` : ""}<span>${POL_SHORT[ps.pol || "dengeli"]}${dirActive(ps) && M && !M.manual ? " (talimat)" : ""} · ${fmtMoney(ps.bud)}</span>`;
 }
 /* Parti sekmesi: belediyelerimiz kartı */
 function munOverviewHTML() {
