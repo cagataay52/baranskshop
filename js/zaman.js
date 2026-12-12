@@ -15,7 +15,7 @@ const fmtDay = () => `${timeDay()} ${fmtDate(S.date.y, S.date.m)}`;
 const pauseAtMonth = () => { try { return localStorage.getItem("sandik_mpause") === "1"; } catch (e) { return false; } };
 const setPauseAtMonth = (on) => { try { localStorage.setItem("sandik_mpause", on ? "1" : "0"); } catch (e) {} };
 
-function gameShown() { const g = document.getElementById("scr-game"); return !!(g && !g.classList.contains("hidden") && typeof S !== "undefined" && S && S.parties); }
+function gameShown() { const g = document.getElementById("scr-game"); return !!(g && !g.classList.contains("hidden") && typeof S !== "undefined" && S && (S.parties || S.mode === "devlet")); }
 
 /* zamanı durduran durumlar */
 function timeBlocked() {
@@ -54,9 +54,11 @@ function timeStep() {
   if (timeBlocked()) { TM.t = setTimeout(timeStep, 300); timeSync(); return; }
   const dim = monthDays(S.date.y, S.date.m), d = timeDay() + 1;
   if (d > dim) {
+    if (S.mode === "devlet") dvDay();
     timeMonthEnd();
   } else {
     S.day = d;
+    if (S.mode === "devlet") dvDay();
     // ayın bitmesine 5 gün kala kullanılmamış eylem puanı uyarısı (ayda bir)
     if (dim - d === 4 && S.ap > 0 && TM.warned !== S.turn) { TM.warned = S.turn; toast(`Ayın bitmesine 5 gün: ${S.ap} eylem puanın duruyor`, ""); }
     timeSync();

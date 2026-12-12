@@ -1043,7 +1043,7 @@ function eventApply(pe, i) {
 const SAVE_KEY = "sandik_save_v1";
 const SLOT_KEYS = [SAVE_KEY, SAVE_KEY + "_2", SAVE_KEY + "_3"];
 const SAVE = { slot: 0 };
-function saveGame() { try { S.savedAt = Date.now(); S.slot = SAVE.slot; localStorage.setItem(SLOT_KEYS[SAVE.slot], JSON.stringify(S)); return true; } catch (e) { return false; } }
+function saveGame() { if (S && S.mode === "devlet") return dvSave(); try { S.savedAt = Date.now(); S.slot = SAVE.slot; localStorage.setItem(SLOT_KEYS[SAVE.slot], JSON.stringify(S)); return true; } catch (e) { return false; } }
 function readSlot(i) {
   try { const t = localStorage.getItem(SLOT_KEYS[i]); if (!t) return null; const d = JSON.parse(t); if (d && (d.v === 1 || d.v === 2) && Array.isArray(d.parties)) return d; } catch (e) {}
   return null;
