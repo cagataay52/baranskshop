@@ -3,7 +3,7 @@
 /* adımlar başlangıç seçimine göre değişir: gerçek bir parti ya da yeni kurulan parti */
 const CR_NEW_STEPS = [["kimlik", "Kimlik", crKimlik], ["gorunum", "Görünüm", crGorunum], ["parti", "Parti", crParti], ["bayrak", "Bayrak", crBayrak], ["ideoloji", "İdeoloji", crIdeoloji], ["basla", "Başla", crBasla]];
 const CR_REAL_STEPS = [["gercek", "Parti", crGercek], ["basla", "Başla", crBaslaReal]];
-const crSteps = () => (CR && CR.game === "devlet" ? DV_CR_STEPS : [["mod", "Başlangıç", crMod]].concat(CR && CR.mode === "real" ? CR_REAL_STEPS : CR_NEW_STEPS));
+const crSteps = () => [["mod", "Başlangıç", crMod]].concat(CR && CR.mode === "real" ? CR_REAL_STEPS : CR_NEW_STEPS);
 const NAMES_M = ["Murat", "Emre", "Kerem", "Can", "Barış", "Tolga", "Serkan", "Hakan", "Levent", "Mert", "Onur", "Cem", "Burak", "Volkan", "Oktay", "Ercan", "Tuncay", "Kaan", "Selçuk", "Umut", "Erdal", "Sinan", "Koray", "İlker", "Doğukan", "Halil", "Orhan", "Recep", "Taner", "Yiğit"];
 const NAMES_F = ["Elif", "Zeynep", "Selin", "Defne", "Aylin", "Ece", "Pelin", "Ayşe", "Gizem", "Melis", "Nazlı", "Derya", "Esra", "Burcu", "Sevgi", "Tülay", "Gülşen", "Canan", "Hande", "Merve", "Özlem", "Sibel", "Filiz", "Damla", "İpek", "Nurcan", "Seda", "Yasemin", "Banu", "Leyla"];
 const SURNAMES = ["Aksoy", "Kaya", "Şahin", "Çelik", "Öztürk", "Arslan", "Doğan", "Aydın", "Korkmaz", "Erdem", "Tekin", "Güneş", "Polat", "Karaca", "Uysal", "Tuna", "Yalın", "Akın", "Ergin", "Sarıkaya", "Bozkurt", "Yazıcı", "Kılıç", "Demirtaş", "Ateş", "Coşkun", "Özkan", "Kurt", "Başaran", "Tosun", "Uçar", "Aslan", "Turan", "Keskin", "Durmaz", "Akbaş", "Sezer", "Gündoğdu", "Altun", "Bilgin"];
@@ -60,13 +60,12 @@ function bindCreator() {
   $("#cr-back").addEventListener("click", () => { if (CR.step === 0) { showTitle(); return; } CR.step--; renderCreator(); });
   $("#cr-next").addEventListener("click", () => {
     if (CR.step < crSteps().length - 1) { CR.step++; SFX.click(); renderCreator(); return; }
-    if (CR.game === "devlet") dvStartNew(); else if (CR.mode === "real") startRealGame(); else startNewGame();
+    if (CR.mode === "real") startRealGame(); else startNewGame();
   });
   side.addEventListener("click", (e) => {
     const b = e.target.closest("[data-k]"); if (!b) return;
     const k = b.dataset.k, v = b.dataset.v;
     const L = CR.leader, P = CR.party, look = L.look;
-    if (CR.game === "devlet" && dvCrClick(k, v)) { SFX.click(); renderCreator(); return; }
     switch (k) {
       case "gender": L.gender = v; look.gender = v; if (v === "k") { if (["kisa", "yan", "geri", "kelyan", "kel"].includes(look.hair)) look.hair = "bob"; look.fhair = "yok"; if (look.outfit === "takim") look.outfit = "blazer"; } else { if (["bob", "uzun", "topuz", "pixie"].includes(look.hair)) look.hair = "yan"; if (look.outfit === "blazer") look.outfit = "takim"; } break;
       case "bg": L.bg = v; break;
@@ -93,7 +92,6 @@ function bindCreator() {
   side.addEventListener("input", (e) => {
     const t = e.target, k = t.dataset.in; if (!k) return;
     const L = CR.leader, P = CR.party;
-    if (k === "dvq") { CR.dv.q = t.value; dvCrResults(); return; }
     if (k === "lname") L.name = t.value;
     else if (k === "age") { L.age = +t.value; L.look.age = +t.value; $("#ageVal").textContent = t.value; }
     else if (k === "pname") { const auto = P.short === initials(P.name); P.name = t.value; if (auto) { P.short = initials(t.value); const si = $("#shortIn"); if (si) si.value = P.short; } }
@@ -119,7 +117,6 @@ function bindCreator() {
 }
 
 function renderPreview() {
-  if (CR.game === "devlet") { dvCrPreview(); return; }
   if (CR.mode === "real" && CR.step > 0) {
     const R = realDef(CR.real);
     document.documentElement.style.setProperty("--party", R.color);
@@ -138,16 +135,13 @@ function renderPreview() {
 function renderCreator() {
   const steps = crSteps();
   CR.step = Math.min(CR.step, steps.length - 1);
-  const dvg = CR.game === "devlet";
-  const ttl = $("#cr-title"); if (ttl) ttl.textContent = dvg ? "Devlet" : CR.step === 0 ? "Yeni oyun" : CR.mode === "real" ? "Partini seç" : "Partini kur";
+  const ttl = $("#cr-title"); if (ttl) ttl.textContent = CR.step === 0 ? "Yeni oyun" : CR.mode === "real" ? "Partini seç" : "Partini kur";
   $("#cr-steps").innerHTML = steps.map(([k, n], i) => `<button data-step="${i}" class="${i === CR.step ? "on" : ""}">${n}</button>`).join("");
-  $("#cr-next").innerHTML = CR.step === steps.length - 1 ? `${dvg ? "Göreve başla" : CR.mode === "real" ? "Göreve başla" : "Partiyi kur"} ${icon("arrowR", 20)}` : `İleri ${icon("arrowR", 20)}`;
+  $("#cr-next").innerHTML = CR.step === steps.length - 1 ? `${CR.mode === "real" ? "Göreve başla" : "Partiyi kur"} ${icon("arrowR", 20)}` : `İleri ${icon("arrowR", 20)}`;
   $("#cr-back").textContent = CR.step === 0 ? "Ana menü" : "Geri";
-  $("#scr-create").dataset.game = dvg ? "devlet" : "secim";
   const b = $("#cr-body");
   b.innerHTML = steps[CR.step][2]();
   if (steps[CR.step][0] === "ideoloji") updateIdeoInfo();
-  if (dvg && steps[CR.step][0] === "ulke") dvCrResults();
   renderPreview();
 }
 

@@ -1,6 +1,6 @@
 /* SANDIK — çevrimdışı çalışma için service worker.
    Uygulama dosyaları önbellekten gelir; yeni sürüm yayınlandığında VERSION değişir. */
-const VERSION = "sandik-v42";
+const VERSION = "sandik-v44";
 const SHELL = [
   "./", "index.html", "css/style.css", "manifest.webmanifest",
   "js/geo.js", "js/data.js", "js/gercek.js", "js/util.js", "js/sayfa.js", "js/avatar.js", "js/flag.js", "js/map.js", "js/sim.js", "js/secmen.js", "js/events.js", "js/politics.js", "js/gov.js", "js/party.js", "js/mayor.js", "js/strateji.js",

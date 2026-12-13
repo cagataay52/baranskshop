@@ -25,7 +25,7 @@ function sheetFullH() {
 function syncSheetFull() { const gs = document.getElementById("scr-game"); if (gs && sheetMode()) gs.style.setProperty("--sheet-full", sheetFullH() + "px"); }
 /* telefonda bilgi sekmeleri (Ülke, Meclis, Parti, Anket, Haber) tam ekran, il dosyası haritayla birlikte yarım açılır */
 /* haritayla çalışılan sekmeler (İl, Dünya) yarım açılır, bilgi sekmeleri tam ekran */
-const sheetForTab = () => { if (sheetMode()) setSheet(UI.tab === "il" || UI.tab === "dunya" || (dvOn() && DV_HALF.has(UI.tab)) ? "half" : "full"); else openSheet(); };
+const sheetForTab = () => { if (sheetMode()) setSheet(UI.tab === "il" || UI.tab === "dunya" || UI.tab === "ordu" ? "half" : "full"); else openSheet(); };
 /* Yatay telefon: harita bütün ekranı kaplar, sekmeler sağda dizilir; panel ortada iki sayfalı bir kitap gibi açılır */
 const BOOK_MQ = "(max-width: 1000px) and (max-height: 520px)";
 const bookMode = () => !!(window.matchMedia && matchMedia(BOOK_MQ).matches);
@@ -38,11 +38,10 @@ function setBook(open) {
 function bookBarSync() {
   const b = document.getElementById("bookBar"); if (!b) return;
   const i = Math.max(0, TABS.findIndex(([k]) => k === UI.tab)), [, n, ic] = TABS[i];
-  b.querySelector(".bb-t").innerHTML = `${icon(ic, 18)}<b>${dvOn() && UI.tab === "bolge" && DV.sel >= 0 ? esc(dvPName(DV.sel)) : UI.tab === "il" && UI.sel ? esc(PROVS[UI.sel].name) : UI.tab === "dunya" && UI.wsel ? esc(wName(UI.wsel)) : n}</b><small>${i + 1} / ${TABS.length}</small>`;
+  b.querySelector(".bb-t").innerHTML = `${icon(ic, 18)}<b>${UI.tab === "il" && UI.sel ? esc(PROVS[UI.sel].name) : UI.tab === "dunya" && UI.wsel ? esc(wName(UI.wsel)) : n}</b><small>${i + 1} / ${TABS.length}</small>`;
   /* kitap üst çubuğun yerini alır: hazine ve eylem puanı başlıkta kalır */
   const stt = b.querySelector(".bb-st");
-  if (stt && typeof S !== "undefined" && S && dvOn()) stt.innerHTML = `<span title="Hazine">${icon("coin", 14)}${dvMoney(S.money)}</span><span title="Ordu">${icon("shield", 14)}${dvK(dvArmyK())}</span>`;
-  else if (stt && typeof S !== "undefined" && S) stt.innerHTML = `<span title="Parti hazinesi">${icon("coin", 14)}${fmtMoney(S.money)}</span><span title="Eylem puanı">${icon("bolt", 14)}${S.ap}/${S.apMax}</span>`;
+  if (stt && typeof S !== "undefined" && S) stt.innerHTML = `<span title="Parti hazinesi">${icon("coin", 14)}${fmtMoney(S.money)}</span><span title="Eylem puanı">${icon("bolt", 14)}${S.ap}/${S.apMax}</span>`;
   b.querySelector('[data-bk="prev"]').disabled = i <= 0;
   b.querySelector('[data-bk="next"]').disabled = i >= TABS.length - 1;
 }
@@ -81,7 +80,13 @@ function flipTab(dir) {
 const MAP_MODES = [
   ["siyasi", "Siyasi"], ["destek", "Desteğim"], ["degisim", "Değişim"], ["firsat", "Fırsat"], ["belediye", "Belediyeler"], ["memnun", "Memnuniyet"], ["teskilat", "Teşkilat"], ["kalkinma", "Kalkınma"],
 ];
+/* sekmeler; cumhurbaşkanıyken sona Ordu sekmesi eklenir (devlet-ui.js) */
 const TABS = [["il", "İl", "map"], ["ulke", "Ülke", "flag"], ["meclis", "Meclis", "scale"], ["parti", "Parti", "users"], ["anket", "Anket", "chart"], ["haber", "Haber", "news"], ["dunya", "Dünya", "globe"]];
+function renderTabBar() {
+  const t = $("#tabs"); if (!t) return;
+  t.innerHTML = TABS.map(([k, n, ic]) => `<button data-tab="${k}">${icon(ic, 20)}<span>${n}</span></button>`).join("");
+  t.dataset.n = TABS.length;
+}
 const LAND = "#efe8da";
 
 /* arayüz vurgusu parti rengidir; koyu temada fazla koyu, açık temada fazla açık renk okunur hâle getirilir */
@@ -112,7 +117,6 @@ function applyPartyTheme() {
 
 /* ---------- Kurulum ---------- */
 function startGameUI() {
-  dvLeave();
   applyPartyTheme();
   showScreen("scr-game");
   if (!UI.map) {
@@ -156,18 +160,17 @@ function bindGameUI() {
   mm.addEventListener("click", (e) => {
     if (e.target.closest(".mm-cur")) { SFX.click(); const o = !mm.classList.contains("open"); if (o && sheetMode() && UI.sheet !== "min") setSheet("min"); mmOpen(o); return; }
     const b = e.target.closest("[data-mode]"); if (!b) return;
-    if (dvOn()) { mmOpen(false); dvSetMapMode(b.dataset.mode); return; }
     if (worldOn()) { UI.wmode = b.dataset.mode; SFX.click(); mmOpen(false); renderWorld(); return; }
     UI.mode = b.dataset.mode; SFX.click(); mm.classList.remove("open"); renderMap(); tutEvent("mode:" + UI.mode);
   });
   document.addEventListener("pointerdown", (e) => { if (mm.classList.contains("open") && !e.target.closest("#mapmodes")) mmOpen(false); });
-  $("#tabs").innerHTML = TABS.map(([k, n, ic]) => `<button data-tab="${k}">${icon(ic, 20)}<span>${n}</span></button>`).join("");
+  renderTabBar();
   $("#tabs").addEventListener("click", (e) => {
     const b = e.target.closest("[data-tab]"); if (!b) return;
     if (sheetMode() && b.dataset.tab === UI.tab && UI.sheet !== "min") { SFX.click(); setSheet("min"); return; }
     if (bookMode() && UI.book && b.dataset.tab === UI.tab) { SFX.click(); setBook(false); return; }
-    /* yatay telefonda Dünya'ya geçince önce harita görünür; kitap ikinci dokunuşta açılır */
-    if (bookMode() && b.dataset.tab === "dunya" && UI.tab !== "dunya") { UI.tab = "dunya"; SFX.click(); setBook(false); renderPanel(); tutEvent("tab:dunya"); return; }
+    /* yatay telefonda Dünya'ya ya da Ordu'ya geçince önce harita görünür; kitap ikinci dokunuşta açılır */
+    if (bookMode() && (b.dataset.tab === "dunya" || b.dataset.tab === "ordu") && UI.tab !== b.dataset.tab) { UI.tab = b.dataset.tab; SFX.click(); setBook(false); renderPanel(); tutEvent("tab:" + UI.tab); return; }
     const from = TABS.findIndex(([k]) => k === UI.tab), to = TABS.findIndex(([k]) => k === b.dataset.tab), was = UI.book;
     UI.tab = b.dataset.tab; sheetForTab(); SFX.click(); renderPanel(); $("#panel").scrollTop = 0; tutEvent("tab:" + UI.tab);
     if (from !== to && (was || !bookMode())) panelEnter(to - from);
@@ -179,15 +182,15 @@ function bindGameUI() {
   $("#zoomOut").addEventListener("click", () => curMap().zoom(1 / 1.5));
   /* Türkiye düğmesi: dünyadaysan il haritasına iner, il haritasındaysan tüm Türkiye'yi gösterir.
      Dünya düğmesi: il haritasından dünyaya çıkar, dünyadaysan bütün dünyayı gösterir. */
-  $("#zoomReset").addEventListener("click", () => { if (dvOn()) { SFX.click(); dvFocusHome(); return; } if (worldOn()) mapToTurkey(); else UI.map.reset(); });
+  $("#zoomReset").addEventListener("click", () => { if (worldOn()) mapToTurkey(); else UI.map.reset(); });
   $("#zoomWorld").addEventListener("click", () => { SFX.click(); if (worldOn()) { if (UI.wsel) { UI.wsel = null; renderPanel(); } UI.wmap.flyTo(worldDest(), 700); } else mapToWorld({ dest: "" }); });
   bindTime();
   bindMW();
-  $("#tbInfo").addEventListener("click", () => { if (turnBusy) return; if (dvOn()) { SFX.click(); UI.tab = "ulke"; sheetForTab(); renderPanel(); return; } SFX.click(); if (eotOpen()) hideEotPreview(); else showEotPreview(); });
+  $("#tbInfo").addEventListener("click", () => { if (turnBusy) return; SFX.click(); if (eotOpen()) hideEotPreview(); else showEotPreview(); });
   $("#panel").addEventListener("click", onPanelClick);
   $("#panel").addEventListener("scroll", dtabStuck, { passive: true });
   bindSwipe();
-  $("#hud-party").addEventListener("click", () => { UI.tab = dvOn() ? "ulke" : "parti"; sheetForTab(); renderPanel(); });
+  $("#hud-party").addEventListener("click", () => { UI.tab = "parti"; sheetForTab(); renderPanel(); });
   $("#hud-stats").addEventListener("click", (e) => { if (e.target.closest(".s-goal")) { SFX.click(); openGoals(); } });
   $("#menuBtn").addEventListener("click", openMenu);
   bindTut();
@@ -198,7 +201,6 @@ function bindGameUI() {
   si.addEventListener("input", () => {
     const q = norm(si.value.trim());
     if (!q) { sr.innerHTML = ""; sr.classList.add("hidden"); return; }
-    if (dvOn()) { sr.innerHTML = dvSearchHTML(q); sr.classList.remove("hidden"); return; }
     if (worldOn() && typeof WORLD_GEO !== "undefined") {
       /* dünyada ülkeler ve Türkiye'nin illeri birlikte aranır; il seçilince il haritasına inilir */
       const wh = WORLD_GEO.countries.filter((c) => c.id !== "TUR" && norm(c.n).includes(q)).slice(0, 6);
@@ -216,7 +218,6 @@ function bindGameUI() {
   });
   si.addEventListener("blur", () => setTimeout(() => { if (!si.value) box.classList.remove("open"); }, 200));
   sr.addEventListener("click", (e) => {
-    if (dvOn()) { if (dvSearchPick(e.target)) { si.value = ""; sr.classList.add("hidden"); si.blur(); box.classList.remove("open"); } return; }
     const w = e.target.closest("[data-w]");
     if (w) { selectCountry(w.dataset.w); si.value = ""; sr.classList.add("hidden"); si.blur(); box.classList.remove("open"); return; }
     const b = e.target.closest("[data-id]"); if (!b) return;
@@ -243,7 +244,7 @@ function bindBook() {
   });
   // yön değişince panel yeni düzene göre yeniden çizilir
   if (window.matchMedia) {
-    const mq = matchMedia(BOOK_MQ), f = () => { setBook(UI.book); if (S && (S.parties || dvOn()) && !gs.classList.contains("hidden")) renderPanel(); };
+    const mq = matchMedia(BOOK_MQ), f = () => { setBook(UI.book); if (S && S.parties && !gs.classList.contains("hidden")) renderPanel(); };
     if (mq.addEventListener) mq.addEventListener("change", f); else if (mq.addListener) mq.addListener(f);
   }
 }
@@ -287,11 +288,10 @@ function selectProvince(id, zoom) {
   tutEvent("select");
 }
 
-function renderAll() { if (dvOn()) { dvRenderAll(); return; } renderHUD(); renderMap(); renderPanel(); renderTurnbar(); applyAmbient(); applyMood(); goalCelebrate(); }
+function renderAll() { renderHUD(); renderMap(); renderPanel(); renderTurnbar(); applyAmbient(); applyMood(); goalCelebrate(); }
 
 /* ---------- HUD ---------- */
 function renderHUD() {
-  if (dvOn()) { dvRenderHUD(); return; }
   const P = PL();
   const ns = nationalShares();
   const prev = S.polls.length > 1 ? S.polls[S.polls.length - 2].s.p : ns.p;
@@ -355,7 +355,6 @@ function provFill(id) {
   }
 }
 function renderMap() {
-  if (dvOn()) { dvRenderMap(); return; }
   const tip = $("#tip"); if (tip) tip.dataset.id = "";
   if (worldOn()) { renderWorld(); return; }
   const fills = {};
@@ -469,7 +468,7 @@ function onPress(id, e) {
 
 /* ---------- Panel ---------- */
 function renderPanel() {
-  if (dvOn()) { dvRenderPanel(); return; }
+  if (typeof dvTabsSync === "function") dvTabsSync();
   document.querySelectorAll("#tabs [data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === UI.tab));
   const mt = document.querySelector('#tabs [data-tab="meclis"]');
   if (mt) mt.classList.toggle("dot", !!(S.govBill && seatsOf("p") > 0 && !S.govBill.pv));
@@ -485,6 +484,7 @@ function renderPanel() {
   else if (UI.tab === "parti") el.innerHTML = partyHTML();
   else if (UI.tab === "anket") el.innerHTML = pollsHTML();
   else if (UI.tab === "dunya") el.innerHTML = worldHTML();
+  else if (UI.tab === "ordu" && typeof dvOps === "function" && dvOps()) { el.innerHTML = dvPanelHTML(); dvTabDots(); }
   else el.innerHTML = newsHTML();
   mwBuild(el);
   if (bookMode()) { bookify(el); bookBarSync(); }
@@ -495,7 +495,6 @@ function renderPanel() {
   watchOffscreen(el);
 }
 function renderTurnbar() {
-  if (dvOn()) { dvRenderTurnbar(); return; }
   const fin = S.fin;
   const nextEl = monthsTo(S.nextPres) <= monthsTo(S.nextLocal) ? { n: "Genel seçim", d: S.nextPres } : { n: "Yerel seçim", d: S.nextLocal };
   const mt = monthsTo(nextEl.d);
@@ -789,10 +788,11 @@ function newsHTML() {
 
 /* ---------- Panel olayları ---------- */
 function onPanelClick(e) {
-  if (dvOn()) { dvPanelClick(e); return; }
   const b = e.target.closest("[data-a]"); if (!b) return;
   e.preventDefault();
   const a = b.dataset.a, id = UI.sel;
+  // Ordu sekmesi ve Devlet katmanı eylemleri
+  if (a.startsWith("dv") && typeof dvPanelClick === "function") { dvPanelClick(e); return; }
   let r = null;
   if (a === "sel") { if (b.dataset.dt) UI.dtab = b.dataset.dt; selectProvince(+b.dataset.id, true); return; }
   if (a === "dtab") { setDtab(b.dataset.k); return; }
@@ -860,7 +860,6 @@ function bindSwipe() {
 
 /* ay sonu: zaman akışı ayın son gününden sonra çağırır (js/zaman.js) */
 function onEndTurn() {
-  if (dvOn()) { dvMonthEnd(); return; }
   if (turnBusy) return;
   hideEotPreview();
   S.day = 1;
@@ -1036,7 +1035,6 @@ function openDebate() {
 
 /* ---------- Menü ---------- */
 function openMenu() {
-  if (dvOn()) { dvOpenMenu(); return; }
   openModal(`<div class="modal-hero"><div class="mi">${icon("gear", 34)}</div><div><small>${esc(PL().name)}</small><h2>Menü</h2></div></div>
   <div class="modal-body"><div class="choices menu-list">
     <button class="choice" data-m="save"><b>Oyunu kaydet</b><small>Her ay sonunda ${SAVE.slot + 1}. yuvaya otomatik kaydedilir.</small></button>

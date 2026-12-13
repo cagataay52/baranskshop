@@ -1,25 +1,28 @@
-/* SANDIK — Devlet modu: il grafiği, ülke ve il verileri, oyun durumu, aylık ekonomi, kayıt.
-   Bir ülkeyi yönetirsin: bölgeler (eyalet, il, oblast…) sahiplik ve denetim değiştirebilir, ordular yürür, savaşlar
-   barış masasında biter. Diğer ülkeler "X Hükümeti" olarak anılır; liderler kurgusaldır. Türkiye'nin illeri ve dünyanın
-   birinci düzey idari bölgeleri il grafiğini oluşturur (js/komsu.js, tools/build_komsu.js ile üretilir). */
+/* SANDIK — Devlet katmanı: il grafiği, ülke ve il verileri, durum, aylık ekonomi, kayıt.
+   Seçim oyununun içinde dünya canlıdır: bölgeler (eyalet, il, oblast…) sahiplik ve denetim değiştirebilir, ordular
+   yürür, savaşlar barış masasında biter. Türk Silahlı Kuvvetlerine Cumhurbaşkanı komuta eder. Diğer ülkeler
+   "X Hükümeti" olarak anılır. Türkiye'nin illeri ve dünyanın birinci düzey idari bölgeleri il grafiğini oluşturur
+   (js/komsu.js, tools/build_komsu.js ile üretilir).
+   Durum Seçim kaydının içinde S.dv olarak durur; bu dosyalar ona DS adıyla erişir. Takvim (S.turn, S.date, S.day)
+   ortaktır. */
 
-const DV_SAVE_KEY = "sandik_devlet_v1";
-const DVK = { ok: false, wait: [] };
-const DV = { byOwner: null, cf: 1, sel: -1, selU: null, mapMode: "siyasi" };
-const dvOn = () => !!(typeof S !== "undefined" && S && S.mode === "devlet");
-
-/* il grafiği yalnız Devlet modunda yüklenir */
-function dvNeed(cb) {
-  if (typeof KOMSU !== "undefined") { dvGraph(); cb && cb(); return; }
-  DVK.wait.push(cb);
-  if (DVK.loading) return;
-  DVK.loading = true;
-  const s = document.createElement("script");
-  s.src = "js/komsu.js"; s.async = true;
-  s.onload = () => { s.remove(); dvGraph(); const w = DVK.wait.splice(0); w.forEach((f) => f && f()); };
-  s.onerror = () => { s.remove(); DVK.loading = false; DVK.wait.length = 0; toast("Harita verisi yüklenemedi.", "bad"); };
-  document.head.append(s);
+const DVK = { ok: false };
+const DV = { byOwner: null, cf: 1, sel: -1, selU: null, bat: {}, last: {} };
+/* Devlet durumu: Seçim oyunundaki S.dv */
+let DS = null;
+function dvBind() {
+  const d = (typeof S !== "undefined" && S && S.dv) || null;
+  if (d !== DS) { DS = d; dvCacheReset(); }
+  return DS;
 }
+/* başka bir oyuna geçilince önbellekler bağlanan duruma göre yenilenir */
+function dvCacheReset() {
+  DV.byOwner = null; DV.bat = {}; DV.selU = null; DV.sel = -1; DV.last = {}; DV.ownDirty = true; DV.forceKey = null; DV.ghost = "";
+  if (DS && DVK.ok) { DV.nbSet = new Set(dvNeighbors(DS.me)); DV.cf = clamp(dvGdpOf(DS.me) / 1400, 0.02, 25); }
+}
+const dvLive = () => !!(dvBind() && DVK.ok);
+/* başkomutan: cumhurbaşkanı oyuncuysa Türk Silahlı Kuvvetleri onun emrindedir; değilse hükümet (yapay zekâ) yönetir */
+const dvCmd = () => dvLive() && S.president === "p";
 
 /* ---------- il grafiği ---------- */
 function dvGraph() {
@@ -100,11 +103,11 @@ const dvTax0 = (p) => (DVK.gdp[p] * 0.04 + DVK.rv[p] * 0.12) / 12;
 const DV_CF = () => DV.cf || 1;
 
 /* ---------- durum ---------- */
-const dvOwner = (p) => (S.own && S.own[p]) || DVK.base[p];
-const dvCtl = (p) => (S.ctl && S.ctl[p]) || dvOwner(p);
+const dvOwner = (p) => (DS.own && DS.own[p]) || DVK.base[p];
+const dvCtl = (p) => (DS.ctl && DS.ctl[p]) || dvOwner(p);
 /* sahiplik ya da denetim değişince harita katmanı yeniden çizilir (DV.ownDirty) */
-function dvSetOwner(p, c) { if (c === DVK.base[p]) delete S.own[p]; else S.own[p] = c; delete S.ctl[p]; delete S.sg[p]; DV.byOwner = null; DV.ownDirty = true; }
-function dvSetCtl(p, c) { if (c === dvOwner(p)) delete S.ctl[p]; else S.ctl[p] = c; delete S.sg[p]; DV.ownDirty = true; }
+function dvSetOwner(p, c) { if (c === DVK.base[p]) delete DS.own[p]; else DS.own[p] = c; delete DS.ctl[p]; delete DS.sg[p]; DV.byOwner = null; DV.ownDirty = true; }
+function dvSetCtl(p, c) { if (c === dvOwner(p)) delete DS.ctl[p]; else DS.ctl[p] = c; delete DS.sg[p]; DV.ownDirty = true; }
 function dvOwned(cid) {
   if (!DV.byOwner) {
     DV.byOwner = {};
@@ -113,14 +116,14 @@ function dvOwned(cid) {
   return DV.byOwner[cid] || [];
 }
 const dvAlive = (cid) => dvOwned(cid).length > 0;
-const dvMe = () => S.me;
-const dvIsMe = (c) => c === S.me;
+const dvMe = () => DS.me;
+const dvIsMe = (c) => c === DS.me;
 /* görünen ad: oyuncunun ülkesi kendi adıyla, diğerleri "X Hükümeti" */
 const dvCName = (cid) => (typeof wName === "function" ? wName(cid) : cid);
 const dvGovName = (cid) => `${dvCName(cid)} Hükümeti`;
 function dvColor(cid) {
-  if (cid === S.me) return S.color;
-  if (S.sub[cid] === S.me) return mix(S.color, "#f3ead6", 0.48);
+  if (cid === DS.me) return DS.color;
+  if (DS.sub[cid] === DS.me) return mix(DS.color, "#f3ead6", 0.48);
   const g = typeof wGeo === "function" ? wGeo(cid) : null;
   return W_PAL[(((g && g.m) || 1) - 1) % W_PAL.length];
 }
@@ -140,128 +143,206 @@ function dvNeighbors(cid, seaToo = true) {
 }
 
 /* ilişkiler: -100..100; komşular 0, diğerleri +10 ile başlar */
-function dvRel(cid) { if (S.rel[cid] !== undefined) return S.rel[cid]; return DV.nbSet && DV.nbSet.has(cid) ? 0 : 10; }
-function dvRelAdd(cid, d) { if (cid === S.me) return; S.rel[cid] = clamp(Math.round(dvRel(cid) + d), -100, 100); }
+function dvRel(cid) { if (DS.rel[cid] !== undefined) return DS.rel[cid]; return DV.nbSet && DV.nbSet.has(cid) ? 0 : 10; }
+function dvRelAdd(cid, d) { if (cid === DS.me) return; DS.rel[cid] = clamp(Math.round(dvRel(cid) + d), -100, 100); }
 const dvRelLabel = (r) => (r >= 60 ? "Dost" : r >= 25 ? "İyi" : r >= -10 ? "Normal" : r >= -45 ? "Soğuk" : "Düşmanca");
 
 /* ---------- il durumu ---------- */
-const dvBld = (p) => (S.bld[p] || "").split(",").filter(Boolean);
+const dvBld = (p) => (DS.bld[p] || "").split(",").filter(Boolean);
 const dvHas = (p, k) => dvBld(p).includes(k);
-const dvUnrest = (p) => S.unr[p] || 0;
-function dvDevNow(p) { return clamp(DVK.dev[p] + (dvHas(p, "fab") ? 4 : 0) + (dvHas(p, "yol") ? 6 : 0) + (S.devb[p] || 0), 1, 100); }
-function dvStabMul() { return 0.7 + S.stab / 200; }
+const dvUnrest = (p) => DS.unr[p] || 0;
+function dvDevNow(p) { return clamp(DVK.dev[p] + (dvHas(p, "fab") ? 4 : 0) + (dvHas(p, "yol") ? 6 : 0) + (DS.devb[p] || 0), 1, 100); }
+function dvStabMul() { return 0.7 + DS.stab / 200; }
 /* ilin sahibine bu ay bıraktığı vergi */
 function dvTaxNow(p) {
   if (dvCtl(p) !== dvOwner(p)) return 0;
-  const tx = DV_TAX[S.tax] || DV_TAX.normal, gov = DV_GOV[S.gov] || DV_GOV.demokrasi;
+  const tx = DV_TAX[DS.tax] || DV_TAX.normal, gov = DV_GOV[DS.gov] || DV_GOV.demokrasi;
   const dv = dvDevNow(p) / Math.max(1, DVK.dev[p]);
   return dvTax0(p) * (tx.r / 0.04) * gov.tax * dvStabMul() * (1 - dvUnrest(p) / 140) * (dvHas(p, "fab") ? 1.5 : 1) * dv;
 }
 /* insan gücü: azami havuz ve aylık artış (bin kişi) */
-function dvMpMax(cid = S.me) { return (dvPopOf(cid) / 1000) * 0.015; }
+function dvMpMax(cid = DS.me) { return (dvPopOf(cid) / 1000) * 0.015; }
 function dvMpGain() {
-  let k = 0; for (const p of dvOwned(S.me)) if (dvHas(p, "kisla") && dvCtl(p) === S.me) k++;
-  return (dvPopOf(S.me) / 1e6) * 0.12 * (1 + Math.min(0.6, k * 0.05)) * (0.5 + S.stab / 100);
+  let k = 0; for (const p of dvOwned(DS.me)) if (dvHas(p, "kisla") && dvCtl(p) === DS.me) k++;
+  return (dvPopOf(DS.me) / 1e6) * 0.12 * (1 + Math.min(0.6, k * 0.05)) * (0.5 + DS.stab / 100);
 }
 
-/* ---------- yeni oyun ---------- */
-function dvNewState(o) {
-  const CS = dvCS(o.cid);
+/* ---------- yeni dünya ----------
+   Seçim oyunu başlarken (ya da eski bir kayıt açılırken) kurulur: Türkiye barışta, ordusu sınırlara ve
+   başkente dağılmış. Türkiye'nin rengi dünya haritasındaki rengidir. */
+function dvNewWorld() {
+  dvGraph();
   const st = {
-    mode: "devlet", dv: 1, me: o.cid, gov: o.gov || "demokrasi", color: o.color || DV_COLORS[0], leader: o.leader,
-    date: { ...DV_START }, day: 1, turn: 0, money: 0, tax: "normal", stab: 62, ww: 0, mp: 0,
+    me: "TUR", gov: "demokrasi", color: typeof W_TR_FILL !== "undefined" ? W_TR_FILL : DV_COLORS[0],
+    money: 0, tax: "normal", stab: 62, ww: 0, mp: 0,
     own: {}, ctl: {}, unr: {}, bld: {}, devb: {}, bq: [], clm: {}, sg: {},
     units: [], uid: 1, wars: [], truce: {}, rel: {}, sub: {}, ai: {}, tez: {}, cd: {},
-    news: [], fin: null, uc: 0, loss: 0, stats: { won: 0, lost: 0, annex: 0, peace: 0 }, wid: 1, offer: null,
+    fin: null, uc: 0, loss: 0, stats: { won: 0, lost: 0, annex: 0, peace: 0 }, wid: 1, offer: null,
   };
+  const old = DS; DS = st; DV.byOwner = null;
+  try { dvSetup(); } finally { DS = old; dvCacheReset(); }
   return st;
 }
 /* başlangıç: hazine, insan gücü, birlik maliyeti ve ordunun dağılımı */
 function dvSetup() {
   DV.byOwner = null;
-  const CS = dvCS(S.me), gdp = dvGdpOf(S.me);
+  const CS = dvCS(DS.me), gdp = dvGdpOf(DS.me);
   DV.cf = clamp(gdp / 1400, 0.02, 25);
-  S.uc = (gdp * 0.02) / 12 / Math.max(CS.mil, 5);
-  S.money = +((gdp * 0.04) / 12 * 6).toFixed(2);
-  S.mp = Math.round(dvMpMax() * 0.5);
-  DV.nbSet = new Set(dvNeighbors(S.me));
-  dvSpawnArmy(S.me, Math.max(CS.mil, 8), null);
-  dvNews(`${S.leader.name} devlet başkanı olarak göreve başladı.`, "ulke", S.me);
-  S.fin = dvFinCalc();
+  DS.uc = (gdp * 0.02) / 12 / Math.max(CS.mil, 5);
+  // savunma fonu: birkaç aylık ödenekle başlar
+  DS.money = +((gdp * 0.02) / 12 * 4).toFixed(2);
+  DS.mp = Math.round(dvMpMax() * 0.5);
+  DV.nbSet = new Set(dvNeighbors(DS.me));
+  dvSpawnArmy(DS.me, Math.max(CS.mil, 8), null);
+  DS.fin = dvFinCalc();
 }
 
 /* ---------- ay sonu ekonomisi ---------- */
 /* bir aylık gelir ve gider (hazineye dokunmadan) */
+/* aylık savunma hesabı (milyar $). Türkiye'nin kendi illerinin vergisi devlet bütçesindedir; ordu, devlet
+   bütçesindeki savunma kaleminden ödenek alır. İlhak edilen bölgelerin vergisi ve harekât giderleri
+   devlet bütçesine gelir ve gider olarak yazılır (butce.js). */
 function dvFinCalc() {
-  const me = S.me;
-  let tax = 0, up = 0, bldUp = 0, trib = 0;
+  const me = DS.me;
+  let ann = 0, up = 0, bldUp = 0, trib = 0;
   for (const p of dvOwned(me)) {
-    tax += dvTaxNow(p);
+    if (DVK.cof[p] !== me) ann += dvTaxNow(p);
     for (const k of dvBld(p)) bldUp += DV_BLD[k].cost(p) * DV_BLD[k].up;
   }
-  for (const u of S.units) if (u.o === me) up += u.n * S.uc;
-  for (const c in S.sub) if (S.sub[c] === me && dvAlive(c)) { let t = 0; for (const p of dvOwned(c)) if (dvCtl(p) === c) t += dvTax0(p); trib += t * 0.15; }
-  const war = dvWarsOf(me).length > 0 ? up * 0.25 : 0;
-  const inc = tax + trib, exp = up + bldUp + war;
-  return { tax, trib, up, bld: bldUp, war, inc, exp, net: inc - exp };
+  for (const u of DS.units) if (u.o === me) up += u.n * DS.uc;
+  for (const c in DS.sub) if (DS.sub[c] === me && dvAlive(c)) { let t = 0; for (const p of dvOwned(c)) if (dvCtl(p) === c) t += dvTax0(p); trib += t * 0.15; }
+  const war = dvWarsOf(me).length > 0 ? up * 0.25 : 0, allot = dvAllot();
+  const inc = allot + trib, exp = up + bldUp;
+  return { allot, ann, trib, up, bld: bldUp, war, inc, exp, net: inc - exp };
+}
+/* savunma kaleminin Silahlı Kuvvetler'e ayrılan payı: aylık milyar $ */
+const DV_ALLOT = 0.62;
+function dvAllot() {
+  const F = typeof ensureFisc === "function" && typeof S !== "undefined" && S && S.eco ? ensureFisc() : null;
+  if (!F || typeof fiscFlows !== "function") return (dvGdpOf(DS.me) * 0.02) / 12 * 1.25;
+  return (fiscFlows(F).sp.savunma * DV_ALLOT * 1000) / 12 / Math.max(1, usdNow());
+}
+/* devlet bütçesine yazılanlar (yıllık trilyon TL): harekât gideri ve ilhak edilen bölgelerin vergisi */
+function dvFiscLink() {
+  const d = typeof S !== "undefined" && S && S.dv; if (!d || d.pk || !d.fin) return null;
+  const k = (bn) => (bn * 12 * usdNow()) / 1000;
+  return { war: k(d.fin.war || 0), ilhak: k(d.fin.ann || 0) };
+}
+/* hazineye giren (+) ya da hazineden çıkan (−) tutar, milyar $: TL borç stokuna yazılır */
+function dvTreasury(bn) {
+  const F = typeof ensureFisc === "function" ? ensureFisc() : null;
+  if (!F) { DS.money = +(DS.money + bn).toFixed(4); return; }
+  F.debtTL = Math.max(0, F.debtTL - (bn * usdNow()) / 1000);
 }
 function dvMonthEco() {
-  const me = S.me, tx = DV_TAX[S.tax] || DV_TAX.normal, gov = DV_GOV[S.gov] || DV_GOV.demokrasi;
+  const me = DS.me, tx = DV_TAX[DS.tax] || DV_TAX.normal, gov = DV_GOV[DS.gov] || DV_GOV.demokrasi;
   DV.cf = clamp(dvGdpOf(me) / 1400, 0.02, 25);
   const atWar = dvWarsOf(me).length > 0;
-  S.fin = dvFinCalc();
-  S.money = +(S.money + S.fin.net).toFixed(4);
+  DS.fin = dvFinCalc();
+  DS.money = +(DS.money + DS.fin.net).toFixed(4);
   // insan gücü
-  S.mp = Math.min(dvMpMax(), S.mp + dvMpGain());
+  DS.mp = Math.min(dvMpMax(), DS.mp + dvMpGain());
   // huzursuzluk: yeni katılan iller zamanla sakinleşir; birlik bulunan iller daha hızlı
-  const here = new Set(S.units.filter((u) => u.o === me).map((u) => u.p));
+  const here = new Set(DS.units.filter((u) => u.o === me).map((u) => u.p));
   let annexU = 0, annexN = 0;
-  for (const k in S.unr) {
-    const p = +k, v = S.unr[k] - (here.has(p) ? 4.5 : 2.5);
-    if (v <= 0 || dvOwner(p) !== me) delete S.unr[k]; else { S.unr[k] = +v.toFixed(1); annexU += v; annexN++; }
+  for (const k in DS.unr) {
+    const p = +k, v = DS.unr[k] - (here.has(p) ? 4.5 : 2.5);
+    if (v <= 0 || dvOwner(p) !== me) delete DS.unr[k]; else { DS.unr[k] = +v.toFixed(1); annexU += v; annexN++; }
   }
   // savaş yorgunluğu
   const mine = dvOwned(me), occ = mine.filter((p) => dvCtl(p) !== me).length / Math.max(1, mine.length);
-  const army = Math.max(10, S.units.filter((u) => u.o === me).reduce((t, u) => t + u.n, 0));
+  const army = Math.max(10, DS.units.filter((u) => u.o === me).reduce((t, u) => t + u.n, 0));
   if (atWar) {
     const cbw = Math.max(...dvWarsOf(me).map((w) => (DV_CB[w.cb] || DV_CB.talep).ww));
-    S.ww = clamp(S.ww + 1.1 * cbw + (S.loss / army) * 55 + occ * 9, 0, 100);
-  } else S.ww = clamp(S.ww - 4, 0, 100);
-  S.loss = 0;
+    DS.ww = clamp(DS.ww + 1.1 * cbw + (DS.loss / army) * 55 + occ * 9, 0, 100);
+  } else DS.ww = clamp(DS.ww - 4, 0, 100);
+  DS.loss = 0;
   // istikrar
-  const target = 56 + gov.stab + tx.stab - S.ww * 0.45 - (annexN ? (annexU / annexN) * 0.18 : 0) - occ * 30 - (S.money < 0 ? 12 : 0);
-  S.stab = clamp(S.stab + (target - S.stab) * 0.2 + (Math.random() - 0.5) * 1.2, 0, 100);
-  if (S.money < 0) dvNews("Hazine açık veriyor: borçlanma istikrarı sarsıyor.", "ulke", me);
+  const target = 56 + gov.stab + tx.stab - DS.ww * 0.45 - (annexN ? (annexU / annexN) * 0.18 : 0) - occ * 30 - (DS.money < 0 ? 12 : 0);
+  DS.stab = clamp(DS.stab + (target - DS.stab) * 0.2 + (Math.random() - 0.5) * 1.2, 0, 100);
+  dvPolitics();
+  // savunma fonu eksiye düşerse açık ek bütçeyle (borçlanarak) kapatılır
+  if (DS.money < 0) { dvTreasury(DS.money); dvNews(`Savunma fonundaki ${dvMoney(-DS.money)} açık ek bütçeyle kapatıldı.`); DS.money = 0; }
   // ilişkiler yavaşça olağana döner
-  for (const c in S.rel) { const base = DV.nbSet && DV.nbSet.has(c) ? 0 : 10, r = S.rel[c]; if (r !== base) S.rel[c] = r + Math.sign(base - r) * Math.min(1, Math.abs(base - r)); }
+  for (const c in DS.rel) { const base = DV.nbSet && DV.nbSet.has(c) ? 0 : 10, r = DS.rel[c]; if (r !== base) DS.rel[c] = r + Math.sign(base - r) * Math.min(1, Math.abs(base - r)); }
+}
+
+/* ---------- savaşın iç siyasete etkisi ----------
+   Savaşın ilk aylarında hükümete destek artar (bayrak etrafında kenetlenme); savaş uzadıkça yorgunluk,
+   kayıplar ve kaybedilen iller hükümet partisinin desteğini düşürür. Kazanılan muharebeler ve ilhaklar
+   milliyetçi seçmende karşılık bulur. */
+function dvPolitics() {
+  const gov = typeof party === "function" && party(S.president); if (!gov) return;
+  const st = DS.stats, last = DS.pst || { won: st.won, lost: st.lost, annex: st.annex };
+  const dw = st.won - last.won, dl = st.lost - last.lost, da = st.annex - last.annex;
+  DS.pst = { won: st.won, lost: st.lost, annex: st.annex };
+  const ws = dvWarsOf(DS.me);
+  let b = 0;
+  if (ws.length) {
+    const mo = Math.max(...ws.map(dvWarMonths));
+    if (mo <= 2) b += 0.01;
+    b -= DS.ww * 0.0003;
+  }
+  b += clamp(dw * 0.003 - dl * 0.004, -0.02, 0.02) + Math.min(0.03, da * 0.005);
+  const occ = dvOwned(DS.me).filter((p) => DVK.cof[p] === DS.me && dvCtl(p) !== DS.me).length;
+  b -= Math.min(0.03, occ * 0.002);
+  DS.pol = +b.toFixed(4);
+  if (!b && !dw && !da) return;
+  gov.brand = clamp(gov.brand + b, 0.15, 1.8);
+  if (typeof gstAdd === "function") gstAdd(gov.id, { mil: clamp(dw * 0.002 + da * 0.004 - dl * 0.002, -0.02, 0.03), genc: ws.length ? -DS.ww * 0.0001 : 0, kur: ws.length ? -0.002 : 0 });
+}
+/* Türkiye savaştayken piyasalara şok (ekonomi.js wxShocks): risk primi, kur, petrol, büyüme */
+function dvWarShock() {
+  if (!dvLive()) return null;
+  const ws = dvWarsOf(DS.me); if (!ws.length) return null;
+  let risk = 0, brent = 0, near = 0;
+  const myP = Math.max(1, dvArmyPow(DS.me));
+  for (const w of ws) {
+    for (const c of dvSides(w).them) {
+      const big = clamp(dvArmyPow(c) / myP, 0.2, 2);
+      risk += 0.2 + 0.25 * big;
+      brent += (typeof wxShare === "function" ? wxShare(c, "petrol") : 0) * 1.5;
+    }
+    near += 0.5;
+  }
+  const occ = dvOwned(DS.me).filter((p) => DVK.cof[p] === DS.me && dvCtl(p) !== DS.me).length;
+  return { risk: Math.min(2, risk + occ * 0.05), brent: Math.min(0.6, brent), near: Math.min(2, near + occ * 0.1) };
+}
+/* savaş başlarken ani piyasa tepkisi */
+function dvWarJolt(big) {
+  if (typeof mktJump !== "function" || typeof ensureMkt !== "function" || !ensureMkt()) return;
+  const j = 0.015 + 0.025 * clamp(big, 0.2, 2) / 2;
+  mktJump("usd", j);
+  S.mkt.v.bist *= 1 - j * 2;
+  S.mkt.v.cds = Math.min(1400, S.mkt.v.cds + 40 + 60 * clamp(big, 0.2, 2));
 }
 
 /* ---------- yapım ve talep (günlük) ---------- */
 function dvBuild(p, k) {
   const B = DV_BLD[k];
-  if (!B || dvOwner(p) !== S.me) return { ok: false, msg: "Yalnız kendi bölgende inşa edebilirsin." };
-  if (dvCtl(p) !== S.me) return { ok: false, msg: "Bölge işgal altında." };
-  if (dvHas(p, k) || S.bq.some((q) => q.p === p && q.k === k)) return { ok: false, msg: `${B.n} zaten var ya da yapılıyor.` };
+  if (!B || dvOwner(p) !== DS.me) return { ok: false, msg: "Yalnız kendi bölgende inşa edebilirsin." };
+  if (dvCtl(p) !== DS.me) return { ok: false, msg: "Bölge işgal altında." };
+  if (dvHas(p, k) || DS.bq.some((q) => q.p === p && q.k === k)) return { ok: false, msg: `${B.n} zaten var ya da yapılıyor.` };
   const c = B.cost(p);
-  if (S.money < c) return { ok: false, msg: "Hazinede yeterli para yok." };
-  S.money = +(S.money - c).toFixed(4);
-  S.bq.push({ p, k, d: B.days });
+  if (DS.money < c) return { ok: false, msg: "Hazinede yeterli para yok." };
+  DS.money = +(DS.money - c).toFixed(4);
+  DS.bq.push({ p, k, d: B.days });
   return { ok: true, msg: `${dvPName(p)}: ${B.n} yapımı başladı (${Math.round(B.days / 30)} ay).` };
 }
 function dvDayBuild() {
-  for (let i = S.bq.length - 1; i >= 0; i--) {
-    const q = S.bq[i];
-    if (dvOwner(q.p) !== S.me) { S.bq.splice(i, 1); continue; }
-    if (dvCtl(q.p) !== S.me) continue;
+  for (let i = DS.bq.length - 1; i >= 0; i--) {
+    const q = DS.bq[i];
+    if (dvOwner(q.p) !== DS.me) { DS.bq.splice(i, 1); continue; }
+    if (dvCtl(q.p) !== DS.me) continue;
     if (--q.d <= 0) {
-      S.bq.splice(i, 1);
-      S.bld[q.p] = dvBld(q.p).concat(q.k).join(",");
-      dvNews(`${dvPName(q.p)}: ${DV_BLD[q.k].n} tamamlandı.`, "ulke", S.me);
+      DS.bq.splice(i, 1);
+      DS.bld[q.p] = dvBld(q.p).concat(q.k).join(",");
+      dvNews(`${dvPName(q.p)}: ${DV_BLD[q.k].n} tamamlandı.`, "ulke", DS.me);
       if (typeof dvToast === "function") dvToast(`${DV_BLD[q.k].n} tamamlandı: ${dvPName(q.p)}`, "ok");
     }
   }
-  for (const k in S.clm) {
-    if (S.clm[k] > 0 && --S.clm[k] === 0) {
+  for (const k in DS.clm) {
+    if (DS.clm[k] > 0 && --DS.clm[k] === 0) {
       const p = +k;
       dvNews(`${dvPName(p)} için toprak talebi hazır. Artık ${dvGovName(dvOwner(p))}'ne karşı gerekçen var.`, "savas", dvOwner(p));
       if (typeof dvToast === "function") dvToast(`Toprak talebi hazır: ${dvPName(p)}`, "ok");
@@ -271,35 +352,33 @@ function dvDayBuild() {
 /* toprak talebi: komşu ülkenin sınır bölgesi için; 3 ay sürer, ilişkiyi bozar */
 function dvClaimable(p) {
   const o = dvOwner(p);
-  if (o === S.me || S.sub[o] === S.me || S.clm[p] !== undefined) return false;
-  return DVK.L[p].concat(DVK.SL[p]).some((q) => dvOwner(q) === S.me);
+  if (o === DS.me || DS.sub[o] === DS.me || DS.clm[p] !== undefined) return false;
+  return DVK.L[p].concat(DVK.SL[p]).some((q) => dvOwner(q) === DS.me);
 }
 function dvClaim(p) {
   if (!dvClaimable(p)) return { ok: false, msg: "Yalnız sınır komşusu bölgeler için talep hazırlanabilir." };
   const c = 0.06 * DV_CF();
-  if (S.money < c) return { ok: false, msg: "Hazinede yeterli para yok." };
-  S.money = +(S.money - c).toFixed(4);
-  S.clm[p] = 90;
+  if (DS.money < c) return { ok: false, msg: "Hazinede yeterli para yok." };
+  DS.money = +(DS.money - c).toFixed(4);
+  DS.clm[p] = 90;
   dvRelAdd(dvOwner(p), -12);
   return { ok: true, msg: `${dvPName(p)} için toprak talebi hazırlanıyor (3 ay).` };
 }
 /* ilişkileri geliştir: 6 ayda bir */
 function dvImprove(cid) {
-  const k = "rel:" + cid, t = S.cd[k];
+  const k = "rel:" + cid, t = DS.cd[k];
   if (t !== undefined && S.turn - t < 6) return { ok: false, msg: `${6 - (S.turn - t)} ay sonra yeniden denenebilir.` };
-  if (dvAtWar(S.me, cid)) return { ok: false, msg: "Savaştayken olmaz." };
+  if (dvAtWar(DS.me, cid)) return { ok: false, msg: "Savaştayken olmaz." };
   const c = 0.04 * DV_CF();
-  if (S.money < c) return { ok: false, msg: "Hazinede yeterli para yok." };
-  S.money = +(S.money - c).toFixed(4); S.cd[k] = S.turn;
+  if (DS.money < c) return { ok: false, msg: "Hazinede yeterli para yok." };
+  DS.money = +(DS.money - c).toFixed(4); DS.cd[k] = S.turn;
   dvRelAdd(cid, 12);
   return { ok: true, msg: `${dvGovName(cid)} ile ilişkiler gelişti.` };
 }
 
 /* ---------- haber ---------- */
-function dvNews(txt, kind = "ulke", cid = null) {
-  S.news.unshift({ t: S.turn, d: S.day, txt, kind, c: cid });
-  if (S.news.length > 60) S.news.length = 60;
-}
+/* Devlet haberleri Seçim oyununun gündemine "Dünya" haberi olarak düşer */
+function dvNews(txt) { if (typeof addNews === "function" && S && S.news) addNews(txt, "dunya"); }
 function dvFmtDate(t, d) { const y = DV_START.y + Math.floor((DV_START.m + t) / 12), m = (DV_START.m + t) % 12; return `${d ? d + " " : ""}${MONTHS[m]} ${y}`; }
 
 /* ---------- para ---------- */
@@ -312,31 +391,31 @@ function dvMoney(v, sign) {
 }
 const dvK = (k) => (k >= 1000 ? `${nfTR1.format(k / 1000)} Mn` : k >= 10 ? `${fmtInt(k)} bin` : `${nfTR1.format(Math.max(0, k))} bin`);
 
-/* ---------- kayıt ---------- */
-function dvPack() {
+/* ---------- kayıt ----------
+   Bölge numaraları il grafiği yeniden üretilince değişebilir; kayıtta "ÜLKE:sıra" anahtarları kullanılır. */
+function dvPack(ds) {
   const mapK = (o) => { const r = {}; for (const k in o) r[dvKey(+k)] = o[k]; return r; };
-  const d = { ...S, own: mapK(S.own), ctl: mapK(S.ctl), unr: mapK(S.unr), bld: mapK(S.bld), devb: mapK(S.devb), clm: mapK(S.clm), sg: mapK(S.sg) };
-  d.bq = S.bq.map((q) => ({ ...q, p: dvKey(q.p) }));
-  d.units = S.units.map((u) => ({ ...u, p: dvKey(u.p), path: u.path.map(dvKey) }));
-  d.savedAt = Date.now();
+  const d = { ...ds, pk: 1, own: mapK(ds.own), ctl: mapK(ds.ctl), unr: mapK(ds.unr), bld: mapK(ds.bld), devb: mapK(ds.devb), clm: mapK(ds.clm), sg: mapK(ds.sg) };
+  d.bq = ds.bq.map((q) => ({ ...q, p: dvKey(q.p) }));
+  d.units = ds.units.map((u) => ({ ...u, p: dvKey(u.p), path: u.path.map(dvKey) }));
   return d;
 }
 function dvUnpack(d) {
+  dvGraph();
   const mapK = (o) => { const r = {}; for (const k in o || {}) { const p = dvIdx(k); if (p >= 0) r[p] = o[k]; } return r; };
   const st = { ...d, own: mapK(d.own), ctl: mapK(d.ctl), unr: mapK(d.unr), bld: mapK(d.bld), devb: mapK(d.devb), clm: mapK(d.clm), sg: mapK(d.sg) };
+  delete st.pk;
   st.bq = (d.bq || []).map((q) => ({ ...q, p: dvIdx(q.p) })).filter((q) => q.p >= 0);
   st.units = (d.units || []).map((u) => ({ ...u, p: dvIdx(u.p), path: (u.path || []).map(dvIdx).filter((p) => p >= 0) })).filter((u) => u.p >= 0);
-  for (const k of ["wars", "news"]) if (!Array.isArray(st[k])) st[k] = [];
+  if (!Array.isArray(st.wars)) st.wars = [];
   for (const k of ["truce", "rel", "sub", "ai", "tez", "cd"]) if (!st[k]) st[k] = {};
   if (!st.stats) st.stats = { won: 0, lost: 0, annex: 0, peace: 0 };
   return st;
 }
-function dvSave() {
-  if (!dvOn() || !DVK.ok) return false;
-  try { localStorage.setItem(DV_SAVE_KEY, JSON.stringify(dvPack())); return true; } catch (e) { return false; }
+/* Seçim kaydı açılırken: paketli Devlet durumu açılır, hiç yoksa (eski kayıt) yeni dünya kurulur */
+function dvLoad(d) {
+  if (typeof KOMSU === "undefined") return;
+  d.dv = d.dv && d.dv.pk ? dvUnpack(d.dv) : d.dv && Array.isArray(d.dv.units) ? d.dv : dvNewWorld();
 }
-function dvReadSave() {
-  try { const t = localStorage.getItem(DV_SAVE_KEY); if (!t) return null; const d = JSON.parse(t); if (d && d.mode === "devlet" && d.me) return d; } catch (e) {}
-  return null;
-}
-function dvDeleteSave() { try { localStorage.removeItem(DV_SAVE_KEY); } catch (e) {} }
+/* ayrı Devlet modunun eski kaydı artık kullanılmaz */
+function dvDropOldSave() { try { localStorage.removeItem("sandik_devlet_v1"); } catch (e) {} }
