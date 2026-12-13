@@ -189,7 +189,8 @@ function dvSetup() {
   const CS = dvCS(DS.me), gdp = dvGdpOf(DS.me);
   DV.cf = clamp(gdp / 1400, 0.02, 25);
   DS.uc = (gdp * 0.02) / 12 / Math.max(CS.mil, 5);
-  DS.money = +((gdp * 0.04) / 12 * 6).toFixed(2);
+  // savunma fonu: birkaç aylık ödenekle başlar
+  DS.money = +((gdp * 0.02) / 12 * 4).toFixed(2);
   DS.mp = Math.round(dvMpMax() * 0.5);
   DV.nbSet = new Set(dvNeighbors(DS.me));
   dvSpawnArmy(DS.me, Math.max(CS.mil, 8), null);
@@ -198,18 +199,40 @@ function dvSetup() {
 
 /* ---------- ay sonu ekonomisi ---------- */
 /* bir aylık gelir ve gider (hazineye dokunmadan) */
+/* aylık savunma hesabı (milyar $). Türkiye'nin kendi illerinin vergisi devlet bütçesindedir; ordu, devlet
+   bütçesindeki savunma kaleminden ödenek alır. İlhak edilen bölgelerin vergisi ve harekât giderleri
+   devlet bütçesine gelir ve gider olarak yazılır (butce.js). */
 function dvFinCalc() {
   const me = DS.me;
-  let tax = 0, up = 0, bldUp = 0, trib = 0;
+  let ann = 0, up = 0, bldUp = 0, trib = 0;
   for (const p of dvOwned(me)) {
-    tax += dvTaxNow(p);
+    if (DVK.cof[p] !== me) ann += dvTaxNow(p);
     for (const k of dvBld(p)) bldUp += DV_BLD[k].cost(p) * DV_BLD[k].up;
   }
   for (const u of DS.units) if (u.o === me) up += u.n * DS.uc;
   for (const c in DS.sub) if (DS.sub[c] === me && dvAlive(c)) { let t = 0; for (const p of dvOwned(c)) if (dvCtl(p) === c) t += dvTax0(p); trib += t * 0.15; }
-  const war = dvWarsOf(me).length > 0 ? up * 0.25 : 0;
-  const inc = tax + trib, exp = up + bldUp + war;
-  return { tax, trib, up, bld: bldUp, war, inc, exp, net: inc - exp };
+  const war = dvWarsOf(me).length > 0 ? up * 0.25 : 0, allot = dvAllot();
+  const inc = allot + trib, exp = up + bldUp;
+  return { allot, ann, trib, up, bld: bldUp, war, inc, exp, net: inc - exp };
+}
+/* savunma kaleminin Silahlı Kuvvetler'e ayrılan payı: aylık milyar $ */
+const DV_ALLOT = 0.62;
+function dvAllot() {
+  const F = typeof ensureFisc === "function" && typeof S !== "undefined" && S && S.eco ? ensureFisc() : null;
+  if (!F || typeof fiscFlows !== "function") return (dvGdpOf(DS.me) * 0.02) / 12 * 1.25;
+  return (fiscFlows(F).sp.savunma * DV_ALLOT * 1000) / 12 / Math.max(1, usdNow());
+}
+/* devlet bütçesine yazılanlar (yıllık trilyon TL): harekât gideri ve ilhak edilen bölgelerin vergisi */
+function dvFiscLink() {
+  const d = typeof S !== "undefined" && S && S.dv; if (!d || d.pk || !d.fin) return null;
+  const k = (bn) => (bn * 12 * usdNow()) / 1000;
+  return { war: k(d.fin.war || 0), ilhak: k(d.fin.ann || 0) };
+}
+/* hazineye giren (+) ya da hazineden çıkan (−) tutar, milyar $: TL borç stokuna yazılır */
+function dvTreasury(bn) {
+  const F = typeof ensureFisc === "function" ? ensureFisc() : null;
+  if (!F) { DS.money = +(DS.money + bn).toFixed(4); return; }
+  F.debtTL = Math.max(0, F.debtTL - (bn * usdNow()) / 1000);
 }
 function dvMonthEco() {
   const me = DS.me, tx = DV_TAX[DS.tax] || DV_TAX.normal, gov = DV_GOV[DS.gov] || DV_GOV.demokrasi;
@@ -237,9 +260,61 @@ function dvMonthEco() {
   // istikrar
   const target = 56 + gov.stab + tx.stab - DS.ww * 0.45 - (annexN ? (annexU / annexN) * 0.18 : 0) - occ * 30 - (DS.money < 0 ? 12 : 0);
   DS.stab = clamp(DS.stab + (target - DS.stab) * 0.2 + (Math.random() - 0.5) * 1.2, 0, 100);
-  if (DS.money < 0) dvNews("Hazine açık veriyor: borçlanma istikrarı sarsıyor.", "ulke", me);
+  dvPolitics();
+  // savunma fonu eksiye düşerse açık ek bütçeyle (borçlanarak) kapatılır
+  if (DS.money < 0) { dvTreasury(DS.money); dvNews(`Savunma fonundaki ${dvMoney(-DS.money)} açık ek bütçeyle kapatıldı.`); DS.money = 0; }
   // ilişkiler yavaşça olağana döner
   for (const c in DS.rel) { const base = DV.nbSet && DV.nbSet.has(c) ? 0 : 10, r = DS.rel[c]; if (r !== base) DS.rel[c] = r + Math.sign(base - r) * Math.min(1, Math.abs(base - r)); }
+}
+
+/* ---------- savaşın iç siyasete etkisi ----------
+   Savaşın ilk aylarında hükümete destek artar (bayrak etrafında kenetlenme); savaş uzadıkça yorgunluk,
+   kayıplar ve kaybedilen iller hükümet partisinin desteğini düşürür. Kazanılan muharebeler ve ilhaklar
+   milliyetçi seçmende karşılık bulur. */
+function dvPolitics() {
+  const gov = typeof party === "function" && party(S.president); if (!gov) return;
+  const st = DS.stats, last = DS.pst || { won: st.won, lost: st.lost, annex: st.annex };
+  const dw = st.won - last.won, dl = st.lost - last.lost, da = st.annex - last.annex;
+  DS.pst = { won: st.won, lost: st.lost, annex: st.annex };
+  const ws = dvWarsOf(DS.me);
+  let b = 0;
+  if (ws.length) {
+    const mo = Math.max(...ws.map(dvWarMonths));
+    if (mo <= 2) b += 0.01;
+    b -= DS.ww * 0.0003;
+  }
+  b += clamp(dw * 0.003 - dl * 0.004, -0.02, 0.02) + Math.min(0.03, da * 0.005);
+  const occ = dvOwned(DS.me).filter((p) => DVK.cof[p] === DS.me && dvCtl(p) !== DS.me).length;
+  b -= Math.min(0.03, occ * 0.002);
+  DS.pol = +b.toFixed(4);
+  if (!b && !dw && !da) return;
+  gov.brand = clamp(gov.brand + b, 0.15, 1.8);
+  if (typeof gstAdd === "function") gstAdd(gov.id, { mil: clamp(dw * 0.002 + da * 0.004 - dl * 0.002, -0.02, 0.03), genc: ws.length ? -DS.ww * 0.0001 : 0, kur: ws.length ? -0.002 : 0 });
+}
+/* Türkiye savaştayken piyasalara şok (ekonomi.js wxShocks): risk primi, kur, petrol, büyüme */
+function dvWarShock() {
+  if (!dvLive()) return null;
+  const ws = dvWarsOf(DS.me); if (!ws.length) return null;
+  let risk = 0, brent = 0, near = 0;
+  const myP = Math.max(1, dvArmyPow(DS.me));
+  for (const w of ws) {
+    for (const c of dvSides(w).them) {
+      const big = clamp(dvArmyPow(c) / myP, 0.2, 2);
+      risk += 0.2 + 0.25 * big;
+      brent += (typeof wxShare === "function" ? wxShare(c, "petrol") : 0) * 1.5;
+    }
+    near += 0.5;
+  }
+  const occ = dvOwned(DS.me).filter((p) => DVK.cof[p] === DS.me && dvCtl(p) !== DS.me).length;
+  return { risk: Math.min(2, risk + occ * 0.05), brent: Math.min(0.6, brent), near: Math.min(2, near + occ * 0.1) };
+}
+/* savaş başlarken ani piyasa tepkisi */
+function dvWarJolt(big) {
+  if (typeof mktJump !== "function" || typeof ensureMkt !== "function" || !ensureMkt()) return;
+  const j = 0.015 + 0.025 * clamp(big, 0.2, 2) / 2;
+  mktJump("usd", j);
+  S.mkt.v.bist *= 1 - j * 2;
+  S.mkt.v.cds = Math.min(1400, S.mkt.v.cds + 40 + 60 * clamp(big, 0.2, 2));
 }
 
 /* ---------- yapım ve talep (günlük) ---------- */

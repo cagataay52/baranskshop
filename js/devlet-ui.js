@@ -364,8 +364,9 @@ function dvOrduHTML() {
 function dvArmyCard() {
   const me = DS.me, us = DS.units.filter((u) => u.o === me), tot = us.reduce((t, u) => t + u.n, 0), up = tot * DS.uc;
   const recP = DV.sel >= 0 && dvOwner(DV.sel) === me && dvCtl(DV.sel) === me && (dvHas(DV.sel, "kisla") || DV.sel === DVK.capOf[me]) ? DV.sel : DVK.capOf[me];
-  return `<div class="card"><h3>${icon("shield")} Ordu</h3><div class="w-reg-st dv-st4">${dvStat(dvK(tot), "asker")}${dvStat(us.length, "birlik")}${dvStat(dvMoney(up), "aylık bakım")}${dvStat(dvK(DS.mp), "insan gücü")}</div>
-    <div class="dv-btns dv-rec"><button class="btn small primary" data-a="dvrec" data-p="${recP}"${DS.mp < DV_DIV || DS.money < dvRecCost() ? " disabled" : ""}>${icon("users", 15)} Tümen topla · ${dvMoney(dvRecCost())}</button><small class="muted">${DV_DIV} bin asker, ${DV_TRAIN} günde hazır · insan gücü ayda +${dvK(dvMpGain())}</small></div></div>`;
+  const fin = DS.fin || dvFinCalc(), net = fin.net;
+  return `<div class="card"><h3>${icon("shield")} Ordu</h3><div class="w-reg-st dv-st4">${dvStat(dvK(tot), "asker")}${dvStat(dvMoney(DS.money), "savunma fonu")}${dvStat(`<span class="${net < 0 ? "down" : "up"}">${net < 0 ? "−" : "+"}${dvMoney(Math.abs(net))}</span>`, "aylık fon")}${dvStat(dvK(DS.mp), "insan gücü")}</div>
+    <div class="dv-btns dv-rec"><button class="btn small primary" data-a="dvrec" data-p="${recP}"${DS.mp < DV_DIV || DS.money < dvRecCost() ? " disabled" : ""}>${icon("users", 15)} Tümen topla · ${dvMoney(dvRecCost())}</button><small class="muted">Ödenek ayda ${dvMoney(fin.allot)} (devlet bütçesinin savunma kalemi) · bakım ${dvMoney(fin.up + fin.bld)}${fin.war ? ` · harekât ${dvMoney(fin.war)} bütçeden` : ""}</small></div></div>`;
 }
 
 /* --- Savaş --- */
@@ -412,7 +413,7 @@ function dvPanelClick(e) {
   e.preventDefault();
   const a = b.dataset.a;
   const res = (r) => { if (!r) return; toast(r.msg, r.ok ? "ok" : "bad"); if (r.ok) SFX.click(); else SFX.bad(); dvRefresh(); };
-  if (a === "dvt") { UI.dvt = b.dataset.k; SFX.click(); dvRenderPanel(); return; }
+  if (a === "dvt") { UI.dvt = b.dataset.k; SFX.click(); if (UI.tab !== "ordu" && dvCmd()) { UI.tab = "ordu"; sheetForTab(); renderPanel(); return; } dvRenderPanel(); return; }
   if (a === "dvnb") { DV.nb = b.dataset.c; UI.dvt = "savas"; SFX.click(); dvRenderPanel(); if (UI.wmap) UI.wmap.focus(DV.nb); return; }
   if (a === "dvnbx") { DV.nb = null; SFX.click(); dvRenderPanel(); return; }
   if (a === "dvsel") { DV.sel = +b.dataset.p; DV.selU = null; UI.dvt = "birlik"; SFX.click(); dvRenderPanel(); dvDrawSel(); dvDrawUnits(); dvFocusP(DV.sel); return; }
@@ -493,16 +494,19 @@ function dvSeatsSVG(n = 600) {
   pts.sort((p, q) => q[2] - p[2]);
   return `<svg class="dv-seats" viewBox="0 0 200 110" aria-hidden="true">${pts.map(([x, y], i) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.7" data-i="${i}"/>`).join("")}</svg>`;
 }
-function dvVoteModal(t, cb) {
-  const V = dvVote(t, cb);
+/* mine: oyuncunun partisinin oyu (hükümetin tezkeresinde); done: oylamadan sonra (hükümetin tezkeresi) */
+function dvVoteModal(t, cb, mine, done) {
+  const V = dvVote(t, cb, mine), N = V.yes + V.no + V.abs;
+  DV.tezOpen = true;
   openModal(`<div class="modal-hero"><div class="mi">${icon("scale", 34)}</div><div><small>Meclis Genel Kurulu</small><h2>Savaş tezkeresi oylaması</h2></div></div>
-  <div class="modal-body"><p style="margin:0 0 8px">${esc(dvGovName(t))}'ne karşı sınır ötesi harekât yetkisi. Gerekçe: ${esc(DV_CB[cb].n.toLocaleLowerCase("tr"))}.</p>${dvSeatsSVG()}
+  <div class="modal-body"><p style="margin:0 0 8px">${esc(dvGovName(t))}'ne karşı sınır ötesi harekât yetkisi. Gerekçe: ${esc(DV_CB[cb].n.toLocaleLowerCase("tr"))}.</p>${dvSeatsSVG(N)}
   <div class="dv-vote"><span class="dv-v-y"><b class="num" id="dvVy">0</b><small>Kabul</small></span><span class="dv-v-a"><b class="num" id="dvVa">0</b><small>Çekimser</small></span><span class="dv-v-n"><b class="num" id="dvVn">0</b><small>Ret</small></span></div>
+  <div class="dv-vrows" id="dvVrows" hidden><small class="muted dv-vl">Partilere göre kabul · ret · çekimser</small>${V.rows.map((r) => { const P = r.pid === "x" ? { color: "#8a8fa3", short: "Bağımsız" } : party(r.pid); return `<span class="dv-vp" style="--c:${P.color}"><b>${esc(P.short)}</b><em class="num">${r.y} · ${r.n}${r.a ? ` · ${r.a}` : ""}</em></span>`; }).join("")}</div>
   <p class="dv-v-res" id="dvVres"></p></div>
   <div class="modal-foot"><button class="btn primary" data-done disabled>Devam</button></div>`, (root) => {
     const dots = [...root.querySelectorAll(".dv-seats circle")];
     // kabuller soldan, retler sağdan, çekimserler ortada
-    const order = []; for (let i = 0; i < V.yes; i++) order.push([i, "y"]); for (let i = 0; i < V.no; i++) order.push([599 - i, "n"]); for (let i = V.yes; i < V.yes + V.abs; i++) order.push([i, "a"]);
+    const order = []; for (let i = 0; i < V.yes; i++) order.push([i, "y"]); for (let i = 0; i < V.no; i++) order.push([N - 1 - i, "n"]); for (let i = V.yes; i < V.yes + V.abs; i++) order.push([i, "a"]);
     let i = 0, y = 0, n = 0, ab = 0;
     const fast = fxReduced ? fxReduced() : false, step = fast ? 600 : 24;
     const tick = () => {
@@ -512,15 +516,35 @@ function dvVoteModal(t, cb) {
       const r = root.querySelector("#dvVres");
       r.textContent = V.pass ? `Tezkere ${V.yes} oyla kabul edildi.` : `Tezkere ${V.no} ret oyuyla reddedildi.`;
       r.className = "dv-v-res " + (V.pass ? "ok" : "bad");
+      root.querySelector("#dvVrows").hidden = false;
       const d = root.querySelector("[data-done]"); d.disabled = false; d.focus();
       if (V.pass) { if (SFX.good) SFX.good(); } else SFX.bad();
     };
     requestAnimationFrame(tick);
     root.querySelector("[data-done]").addEventListener("click", () => {
+      DV.tezOpen = false;
+      if (done) { closeModal(); done(V); dvForce(); dvRefresh(); renderPanel(); saveGame(); return; }
       if (V.pass) dvDoDeclare(t, cb);
-      else { closeModal(); DS.tez[t] = S.turn; DS.stab = clamp(DS.stab - 2, 0, 100); dvNews(`${dvGovName(t)}'ne karşı savaş tezkeresi Meclis'te reddedildi.`, "savas", t); dvRefresh(); saveGame(); }
+      else { closeModal(); DS.tez[t] = S.turn; DS.stab = clamp(DS.stab - 2, 0, 100); dvNews(`${dvGovName(t)}'ne karşı savaş tezkeresi Meclis'te reddedildi.`); dvRefresh(); saveGame(); }
     });
   }, false);
+}
+/* muhalefetteyken hükümetin tezkeresi: oyuncu partisinin oyunu belirler */
+function dvOppTez() {
+  const Q = DS.tezQ; if (!Q || dvCmd()) return;
+  DV.tezOpen = true;
+  setSpeed(0, true);
+  const n = typeof seatsOf === "function" ? seatsOf("p") : 0;
+  if (!n) { dvWhenFree(() => dvVoteModal(Q.t, Q.cb, null, dvGovTezDone)); return; }
+  dvWhenFree(() => openModal(`<div class="modal-hero dv-hero-war"><div class="mi">${flagSVG(Q.t, 34) || icon("swords", 34)}</div><div><small>Meclis · savaş tezkeresi</small><h2>${esc(dvGovName(Q.t))}</h2></div></div>
+  <div class="modal-body"><p style="margin:0 0 8px">Hükümet, ${esc(dvGovName(Q.t))}'ne karşı sınır ötesi harekât tezkeresini Meclis'e sundu. Gerekçe: ${esc(DV_CB[Q.cb].n.toLocaleLowerCase("tr"))}. Partinin ${n} milletvekili nasıl oy verecek?</p>
+  <div class="choices"><button class="choice" data-v="y"><b>Kabul</b><small>Milliyetçi seçmen destekler; Kürt ve genç seçmen tepki gösterir.</small></button><button class="choice" data-v="n"><b>Ret</b><small>Barış yanlısı seçmen destekler; milliyetçiler tepki gösterir.</small></button><button class="choice" data-v="a"><b>Çekimser</b><small>Etkisi az; iki taraf da kararsız bulur.</small></button></div></div>`, (root) => {
+    root.querySelectorAll("[data-v]").forEach((b) => b.addEventListener("click", () => {
+      const v = b.dataset.v; SFX.click();
+      gstAdd("p", v === "y" ? { mil: 0.02, muh: 0.008, kur: -0.02, genc: -0.006 } : v === "n" ? { mil: -0.018, muh: -0.005, kur: 0.02, genc: 0.008, lai: 0.004 } : { mil: -0.005, kur: -0.003 });
+      closeModal(); setTimeout(() => dvVoteModal(Q.t, Q.cb, v, dvGovTezDone), 260);
+    }));
+  }, false));
 }
 
 /* ---------- barış masası ---------- */
@@ -646,6 +670,7 @@ function dvCmdCheck() {
     toast("Ordu komutası yeni hükümete geçti.", "");
     return;
   }
+  DS.tezQ = null;
   dvNews(`${S.presName || "Cumhurbaşkanı"} Türk Silahlı Kuvvetleri'nin başkomutanı oldu.`, "ordu");
   const nW = dvWarsOf(DS.me).length;
   dvWhenFree(() => openModal(`<div class="modal-hero"><div class="mi">${icon("shield", 34)}</div><div><small>Başkomutanlık</small><h2>Ordu artık senin emrinde</h2></div></div>
@@ -670,7 +695,7 @@ function dvMonth() {
   dvMonthWar();
   DV.nbSet = new Set(dvNeighbors(DS.me));
   // muhalefetteyken ordu ve savaşlar hükümetin (yapay zekâ) kararıyla yürür
-  if (!dvCmd()) dvGovMonth();
+  if (!dvCmd()) { dvGovMonth(); if (DS.tezQ && !DV.tezOpen) dvOppTez(); }
   else if (DS.offer) dvWhenFree(dvShowOffer);
 }
 

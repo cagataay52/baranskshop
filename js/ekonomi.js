@@ -101,6 +101,9 @@ function wxShocks() {
     for (const k in K.fx) sh[k] = (sh[k] || 0) + K.fx[k];
     sh.tg += K.tg || 0;
   }
+  // Türkiye'nin kendi savaşları (devlet katmanı)
+  const tw = typeof dvWarShock === "function" ? dvWarShock() : null;
+  if (tw) { sh.risk += tw.risk; sh.brent += tw.brent; sh.near += tw.near; }
   sh.risk = Math.max(0.05, sh.risk);
   return sh;
 }
@@ -413,7 +416,10 @@ function wxCardHTML() {
   const list = WX_CONF.filter((C) => wxLv(C.id) > 0).sort((a, b) => wxLv(b.id) - wxLv(a.id) || b.w - a.w);
   const cr = S.wx.cr.map((x) => ({ x, K: WX_CRISES.find((c) => c.id === x.id) })).filter((o) => o.K);
   const row = (C) => { const lv = wxLv(C.id), mk = lv >= 2 ? wxMarketsTxt(C) : []; return `<button class="wx-row lv${lv}" data-a="wsel" data-id="${C.m ? C.m[0] : C.a}"><span class="wx-fl">${flagSVG(C.a, 13)}${flagSVG(C.b, 13)}</span><span class="wx-t"><b>${esc(C.n)}</b>${mk.length ? `<small>${mk.join(" · ")}</small>` : ""}</span><span class="wx-lv">${WX_LV[lv]}</span></button>`; };
-  return `<div class="card wx-card"><h3>${icon("swords")} Çatışmalar ve krizler</h3><div class="wx-list">${list.filter((C) => wxLv(C.id) >= 2).map(row).join("") || `<p class="muted" style="margin:0">Şu an süren bir savaş ya da silahlı çatışma yok.</p>`}</div>
+  // Türkiye'nin kendi savaşları (devlet katmanı): başkomutan Ordu sekmesine gider
+  const tw = typeof dvLive === "function" && dvLive() ? dvWarsOf(DS.me) : [];
+  const trow = (w) => { const t = dvWarLead(w), sc = dvScore(w); return `<button class="wx-row lv3" data-a="${dvCmd() ? "dvt" : "wsel"}" data-k="savas" data-id="${t}"><span class="wx-fl">${flagSVG("TUR", 13)}${flagSVG(t, 13)}</span><span class="wx-t"><b>Türkiye – ${esc(wName(t))}</b><small>${dvWarMonths(w)} ay · savaş skoru ${sc > 0 ? "+" : ""}${sc} · ${dvCmd() ? "Ordu sekmesinden yönet" : "ordu hükümetin komutasında"}</small></span><span class="wx-lv">${WX_LV[3]}</span></button>`; };
+  return `<div class="card wx-card"><h3>${icon("swords")} Çatışmalar ve krizler</h3><div class="wx-list">${tw.map(trow).join("")}${list.filter((C) => wxLv(C.id) >= 2).map(row).join("") || (tw.length ? "" : `<p class="muted" style="margin:0">Şu an süren bir savaş ya da silahlı çatışma yok.</p>`)}</div>
   ${list.some((C) => wxLv(C.id) === 1) ? `<details class="wx-more"><summary>Gerginlik noktaları (${list.filter((C) => wxLv(C.id) === 1).length})</summary><div class="wx-list">${list.filter((C) => wxLv(C.id) === 1).map(row).join("")}</div></details>` : ""}
   ${cr.length ? `<h4>Küresel gelişmeler</h4><div class="wx-cr">${cr.map((o) => `<span class="chip">${icon(o.K.fx.brent ? "barrel" : o.K.fx.gaz ? "flame" : o.K.fx.bugday ? "wheat" : o.K.fx.xau ? "gold" : "globe", 13)}${esc(o.K.s)}<em class="num">${Math.max(1, o.x.end - S.turn)} ay</em></span>`).join("")}</div>` : ""}</div>`;
 }

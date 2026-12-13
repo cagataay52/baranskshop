@@ -16,7 +16,7 @@ const FISC_SP = [
   { id: "egitim", n: "Eğitim", ic: "cap", base: 2.9, d: "Bütün illerde itibar; gençler" },
   { id: "saglik", n: "Sağlık", ic: "cross", base: 1.4, d: "Bütün illerde itibar; emekliler" },
   { id: "sosyal", n: "Sosyal güvenlik ve yardımlar", ic: "hand", base: 4.6, d: "Hükümete onay; emekliler ve ücretliler, enflasyon +" },
-  { id: "savunma", n: "Savunma ve güvenlik", ic: "shield", base: 2.9, d: "Milliyetçiler; savunma sanayii" },
+  { id: "savunma", n: "Savunma ve güvenlik", ic: "shield", base: 2.9, d: "Milliyetçiler; ordunun aylık ödeneği" },
   { id: "altyapi", n: "Altyapı ve yatırım", ic: "crane", base: 2.2, d: "Büyüme; il projeleri için devlet yatırım fonu" },
   { id: "destek", n: "Tarım ve sanayi destekleri", ic: "wheat", base: 1.1, d: "Esnaf ve çiftçiler; tarım illeri" },
 ];
@@ -53,6 +53,9 @@ function fiscFlows(F = S.fisc) {
   sp.genel = 2.5 * nom;
   const usd = usdNow(), debtFXtl = F.debtFX * usd / 1000;
   sp.faiz = F.debtTL * F.rTL / 100 + debtFXtl * FISC0.rFX / 100;
+  // devlet katmanı: savaşta harekât gideri, ilhak edilen bölgelerin vergisi
+  const dv = typeof dvFiscLink === "function" ? dvFiscLink() : null;
+  if (dv) { if (dv.war > 0) sp.harekat = dv.war; if (dv.ilhak > 0) rev.ilhak = dv.ilhak; }
   const R = Object.values(rev).reduce((a, b) => a + b, 0), G = Object.values(sp).reduce((a, b) => a + b, 0);
   const gdp = FISC0.gdp * nom, debt = F.debtTL + debtFXtl;
   return { rev, sp, R, G, def: G - R, gdp, debt, debtFXtl, defR: ((G - R) / gdp) * 100, pdefR: ((G - sp.faiz - R) / gdp) * 100, debtR: (debt / gdp) * 100 };
@@ -131,7 +134,7 @@ function fiscSpend(id, dir) {
 
 /* ---------- Arayüz ---------- */
 const fmtTn = (x) => fmtMoney(TN(x));
-const FISC_COL = { kdv: "#5b8def", gv: "#3fb68b", kv: "#e0a23b", otv: "#c3628f", diger: "#8a8fa3", vdisi: "#b6a98a", egitim: "#4f9fd6", saglik: "#e06666", sosyal: "#e0a23b", savunma: "#6f7d55", altyapi: "#c47a3a", destek: "#8fb34a", yerel: "#8a8fa3", genel: "#a7a29a", faiz: "#7a3b3b" };
+const FISC_COL = { kdv: "#5b8def", gv: "#3fb68b", kv: "#e0a23b", otv: "#c3628f", diger: "#8a8fa3", vdisi: "#b6a98a", egitim: "#4f9fd6", saglik: "#e06666", sosyal: "#e0a23b", savunma: "#6f7d55", altyapi: "#c47a3a", destek: "#8fb34a", yerel: "#8a8fa3", genel: "#a7a29a", faiz: "#7a3b3b", harekat: "#b8322c", ilhak: "#d4b26a" };
 function fiscBar(parts, total, max) {
   return `<div class="fs-bar" style="width:${Math.max(8, (total / max) * 100).toFixed(1)}%">${parts.map(([k, v, n]) => `<i style="flex:${v.toFixed(3)};background:${FISC_COL[k]}" title="${esc(n)}: ${fmtTn(v)}"></i>`).join("")}</div>`;
 }
@@ -140,19 +143,22 @@ function fiscCardHTML() {
   const f = fiscFlows(F), me = S.president === "p", max = Math.max(f.R, f.G);
   const revP = [...FISC_TAX.map((t) => [t.id, f.rev[t.id], t.n]), ...FISC_REV_FIX.map((t) => [t.id, f.rev[t.id], t.n])];
   const spP = [...FISC_SP.map((s) => [s.id, f.sp[s.id], s.n]), ...FISC_FIX.map((s) => [s.id, f.sp[s.id], s.n]), ["faiz", f.sp.faiz, "Faiz"]];
+  if (f.rev.ilhak) revP.push(["ilhak", f.rev.ilhak, "İlhak edilen bölgeler"]);
+  if (f.sp.harekat) spP.push(["harekat", f.sp.harekat, "Harekât giderleri"]);
+  const dvL = (f.sp.harekat ? `harekât giderleri ${fmtTn(f.sp.harekat)}` : "") + (f.rev.ilhak ? `${f.sp.harekat ? " · " : ""}ilhak edilen bölgelerin vergisi ${fmtTn(f.rev.ilhak)}` : "");
   const defC = f.defR > 4.5 ? "bad" : f.defR < 2.5 ? "good" : "";
   let h = `<div class="card fs-card"><h3>${icon("bank")} Devlet bütçesi <small class="muted">${S.date.y} · yıllık</small></h3>
   <div class="fs-kpi"><div><small>Gelir</small><b class="num">${fmtTn(f.R)}</b></div><div><small>Gider</small><b class="num">${fmtTn(f.G)}</b></div><div class="${defC}"><small>${f.def >= 0 ? "Açık" : "Fazla"}</small><b class="num">%${nfTR1.format(Math.abs(f.defR))}</b><small>GSYH</small></div><div class="${f.debtR > 40 ? "bad" : ""}"><small>Borç</small><b class="num">%${nfTR1.format(f.debtR)}</b><small>GSYH</small></div></div>
   ${f.defR > 6 || f.debtR > 50 ? `<div class="fs-warn">${icon("info", 16)}<span><b>Borç sarmalı riski.</b> Açık ve borç yükseldikçe faiz gideri büyüyor, risk primi ve kur baskısı artıyor. Harcamaları kıs ya da vergileri artır.</span></div>` : ""}
   <div class="fs-bars"><div class="fs-bl"><span>Gelir</span>${fiscBar(revP, f.R, max)}</div><div class="fs-bl"><span>Gider</span>${fiscBar(spP, f.G, max)}</div></div>`;
   if (!me) {
-    h += `<p class="muted" style="margin:8px 0 0;font-size:13.5px">Bütçeyi hükümet yönetiyor · faiz gideri yıllık ${fmtTn(f.sp.faiz)}. Cumhurbaşkanı olursan vergileri ve harcamaları sen belirlersin.</p></div>`;
+    h += `<p class="muted" style="margin:8px 0 0;font-size:13.5px">Bütçeyi hükümet yönetiyor · faiz gideri yıllık ${fmtTn(f.sp.faiz)}${dvL ? ` · ${dvL}` : ""}. Cumhurbaşkanı olursan vergileri ve harcamaları sen belirlersin.</p></div>`;
     return h;
   }
   const ctl = (a, id, can) => `<div class="bud-ctl"><button class="iconbtn sm ${can[0] ? "" : "off"}" data-a="${a}" data-c="${id}" data-d="-1" aria-label="Azalt">${icon("minus", 16)}</button><button class="iconbtn sm ${can[1] ? "" : "off"}" data-a="${a}" data-c="${id}" data-d="1" aria-label="Artır">${icon("plus", 16)}</button></div>`;
   h += `<h4>Vergiler <small class="muted">her değişiklik 1 eylem</small></h4><div class="fs-rows">${FISC_TAX.map((t) => `<div class="fs-row"><span class="fs-sw" style="background:${FISC_COL[t.id]}"></span><div class="mp-n"><b>${t.n} · ${fiscTaxTxt(t, F.tax[t.id])}</b><small>${t.d} · ${fmtTn(f.rev[t.id])}</small></div>${ctl("ftax", t.id, [F.tax[t.id] > t.min && S.ap >= 1, F.tax[t.id] < t.max && S.ap >= 1])}</div>`).join("")}</div>`;
   h += `<h4>Harcamalar <small class="muted">bugünkü düzeye göre</small></h4><div class="fs-rows">${FISC_SP.map((s) => { const p = F.sp[s.id]; return `<div class="fs-row"><span class="fs-sw" style="background:${FISC_COL[s.id]}"></span><div class="mp-n"><b>${s.n} · %${p}</b><small>${s.d} · ${fmtTn(f.sp[s.id])}</small></div>${ctl("fsp", s.id, [p > FISC_SP_MIN, p < FISC_SP_MAX])}<span class="fs-lv"><i style="width:${((p - FISC_SP_MIN) / (FISC_SP_MAX - FISC_SP_MIN) * 100).toFixed(0)}%"></i><em style="left:${((100 - FISC_SP_MIN) / (FISC_SP_MAX - FISC_SP_MIN) * 100).toFixed(0)}%"></em></span></div>`; }).join("")}</div>`;
-  h += `<p class="muted fs-note">Sabit kalemler: yerel yönetim payı ${fmtTn(f.sp.yerel)} · genel kamu hizmetleri ${fmtTn(f.sp.genel)} · faiz ${fmtTn(f.sp.faiz)} (TL borçta %${nfTR1.format(F.rTL)}) · dövizli borç ${fmtBn(F.debtFX)}</p>
+  h += `<p class="muted fs-note">Sabit kalemler: yerel yönetim payı ${fmtTn(f.sp.yerel)} · genel kamu hizmetleri ${fmtTn(f.sp.genel)} · faiz ${fmtTn(f.sp.faiz)} (TL borçta %${nfTR1.format(F.rTL)}) · dövizli borç ${fmtBn(F.debtFX)}${dvL ? ` · ${dvL}` : ""}</p>
   <div class="fs-fund">${icon("crane", 16)}<span>Devlet yatırım fonu <b class="num">${fmtMoney(S.stateBud)}</b><small>Altyapı kaleminden her ay ${fmtMoney(TN(f.sp.altyapi / 12) * FISC_FUND)} aktarılır, tamamlanan yatırımların bakımı (${fmtMoney(stateUpkeep())}) düşülür.</small></span></div></div>`;
   return h;
 }

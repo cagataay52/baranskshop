@@ -36,12 +36,26 @@ function dvTezOdds(t, cb) {
   const C = DV_CB[cb] || DV_CB.yok, r = dvRel(t), ratio = dvSidePow(DS.me) / Math.max(1, dvSidePow(t));
   return clamp(C.sup + (DS.stab - 50) / 250 - DS.ww / 160 + clamp((ratio - 1) * 0.08, -0.14, 0.14) + (r < -40 ? 0.08 : r > 40 ? -0.1 : 0), 0.03, 0.97);
 }
-/* Meclis oylaması: 600 sandalye */
-function dvVote(t, cb) {
-  const o = dvTezOdds(t, cb), abs = 0.03 + Math.random() * 0.05;
-  const yesSh = clamp(o + (Math.random() - 0.5) * 0.16, 0.02, 0.98);
-  const yes = Math.round(600 * (1 - abs) * yesSh), ab = Math.round(600 * abs), no = 600 - yes - ab;
-  return { yes, no, abs: ab, pass: yes > no };
+/* Meclis oylaması: gerçek sandalyeler. Hükümet ve ortakları kabul eder; muhalefet partileri ideolojisine,
+   savaşın gerekçesine ve kamuoyuna göre oy verir. mine: oyuncunun partisinin kararı (y / n / a) */
+function dvVote(t, cb, mine) {
+  const o = dvTezOdds(t, cb), gov = new Set([S.president, ...((S.coalition && S.coalition.gov === S.president && S.coalition.partners) || [])]);
+  const rows = [];
+  let yes = 0, no = 0, abs = 0;
+  for (const P of S.parties) {
+    const n = typeof seatsOf === "function" ? seatsOf(P.id) : 0; if (!n) continue;
+    let sh, ab;
+    if (P.id === "p" && mine) { sh = mine === "y" ? 0.97 : mine === "a" ? 0.03 : 0.02; ab = mine === "a" ? 0.92 : 0.02; }
+    else if (gov.has(P.id)) { sh = 0.94 + Math.random() * 0.05; ab = 0.02; }
+    else { sh = clamp(o - 0.3 + (P.ideo[1] || 0) * 0.45 + (P.ideo[2] || 0) * 0.25 + (Math.random() - 0.5) * 0.2, 0.01, 0.97); ab = 0.03 + Math.random() * 0.06; }
+    const y = Math.round(n * sh), a = Math.min(n - y, Math.round(n * ab)), r = n - y - a;
+    rows.push({ pid: P.id, y, n: r, a });
+    yes += y; no += r; abs += a;
+  }
+  // bağımsızlar
+  const nx = (S.parliament && S.parliament.x) || 0;
+  if (nx) { const y = Math.round(nx * clamp(o + (Math.random() - 0.5) * 0.3, 0.05, 0.95)), a = Math.min(nx - y, Math.round(nx * 0.1)); rows.push({ pid: "x", y, n: nx - y - a, a }); yes += y; no += nx - y - a; abs += a; }
+  return { yes, no, abs, pass: yes > no, rows: rows.sort((x, z) => z.y + z.n + z.a - (x.y + x.n + x.a)) };
 }
 
 /* ---------- savaş ilanı ---------- */
@@ -51,6 +65,8 @@ function dvStartWar(att, t, cb) {
   const ov = DS.sub[t]; if (ov && ov !== att && dvAlive(ov) && !d.includes(ov)) d.push(ov);
   const w = { id: DS.wid++, a, d, cb, t0: S.turn, bs: 0, btl: 0, l: {}, tgt: t, att };
   DS.wars.push(w);
+  // Türkiye savaşa girince piyasalar sarsılır
+  if ((a.includes(DS.me) || d.includes(DS.me)) && typeof dvWarJolt === "function") dvWarJolt(dvArmyPow(att === DS.me ? t : att) / Math.max(1, dvArmyPow(DS.me)));
   for (const c of a.concat(d)) {
     if (c === DS.me) continue;
     const CS = dvCS(c), A = DS.ai[c] || (DS.ai[c] = {});
@@ -181,7 +197,7 @@ function dvMakePeace(w, D, meGets) {
   }
   if (D.rep) {
     const amt = dvRepAmt(giver, D.rep);
-    if (meGets) DS.money = +(DS.money + amt).toFixed(4); else DS.money = +(DS.money - amt).toFixed(4);
+    dvTreasury(meGets ? amt : -amt);
   }
   if (D.pup && meGets) DS.sub[t] = DS.me;
   for (const r of D.rel || []) {
@@ -286,9 +302,30 @@ function dvGovMonth() {
     if (!D && (mo >= 8 || DS.ww >= 50)) { const W = { prov: [], rep: 0, pup: false, rel: [] }; if (dvAIAccepts(w, W)) D = W; }
     if (D) dvMakePeace(w, D, true);
   }
+  // gergin bir komşuya karşı hükümet Meclis'e tezkere getirebilir; muhalefetteki oyuncu oyunu belirler
+  if (!dvWarsOf(me).length && !DS.tezQ) dvGovTezCheck();
   // savaştaysa ve ordu yetmiyorsa başkentte tümen toplanır
   if (dvWarsOf(me).length && (DS.rec || []).length < 2) {
     const foe = [...dvEnemies(me)].reduce((t, c) => t + dvArmyPow(c), 0);
     if (dvArmyPow(me) < foe * 1.4) { const L = dvRecruitSpots(); if (L.length) dvRecruit(L.includes(DVK.capOf[me]) ? DVK.capOf[me] : L[0]); }
   }
+}
+/* hükümetin tezkere girişimi: ilişkisi çok kötü, gerekçesi olan bir komşu; seyrek */
+function dvGovTezCheck() {
+  if (S.turn < 8 || Math.random() > 0.05) return;
+  const me = DS.me;
+  const L = dvNeighbors(me).filter((c) => c !== me && dvAlive(c) && !DV_PARENT[c] && !DS.sub[c] && dvRel(c) <= -55 && dvCanDeclare(c).ok && dvCBs(c).some((k) => k !== "yok"));
+  if (!L.length) return;
+  const t = L[Math.floor(Math.random() * L.length)], cb = dvCBs(t).find((k) => k !== "yok");
+  DS.tezQ = { t, cb };
+  dvNews(`Hükümet, ${dvGovName(t)}'ne karşı sınır ötesi harekât tezkeresini Meclis'e sundu.`);
+  if (typeof dvOppTez === "function") dvOppTez();
+}
+/* hükümetin tezkeresi oylandı: kabul edilirse hükümet savaşı başlatır */
+function dvGovTezDone(V) {
+  const Q = DS.tezQ; DS.tezQ = null; if (!Q) return;
+  if (V.pass) { dvDeclare(Q.t, Q.cb); return; }
+  DS.tez[Q.t] = S.turn;
+  dvNews(`Hükümetin ${dvGovName(Q.t)} tezkeresi Meclis'te reddedildi.`);
+  const g = party(S.president); if (g) g.brand = clamp(g.brand - 0.015, 0.15, 1.8);
 }
