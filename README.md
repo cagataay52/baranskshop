@@ -13,6 +13,7 @@ Oyunun amacı dört aşamalı bir yol haritasıdır:
 3. **Cumhurbaşkanı ol:** aday gösterme hakkını kazan ve cumhurbaşkanlığı seçimini kazan.
 4. **Türkiye'yi yönet:** Meclis'ten kanun geçir, ekonomiye güveni %55'e çıkar ve bir sonraki genel seçimde
    iktidarı koru.
+   Cumhurbaşkanı olunca ordu da senin emrine girer: Ordu sekmesi açılır (aşağıda "Devleti yönetmek").
 
 Üst çubuktaki yol haritası düğmesi (telefonda dört küçük çizgi) hangi aşamada olduğunu gösterir; dokununca
 her aşamanın adımları, ilerleme çubukları, şu anki aşama için ipucu ve kısayollar açılır. Aynı kart Ülke
@@ -346,40 +347,50 @@ itibarıyla alınmıştır. Oyun bir **simülasyondur**: oyundaki olaylar, sözl
 gerçek kişilerin görüşlerini ya da gelecekteki davranışlarını yansıtmaz. Rakip partilerin iddiaları ve sosyal
 medya paylaşımları liderlerin ağzından değil, parti sözcüleri ve basın birimleri adına yazılır.
 
-## Devlet modu (1. aşama)
+## Devleti yönetmek: ordu, savaş ve barış
 
-"Yeni oyun" artık iki tür sorar: **Seçim** (yukarıda anlatılan parti oyunu) ve **Devlet**. Devlet modunda dünyadaki
-herhangi bir ülkenin başına geçersin (Türkiye önerilir) ve haritadaki bütün eyalet ve iller gerçek birer bölge olur.
-Liderler kurgusaldır: oyuncu kendi devlet başkanını yaratır, öteki ülkeler yalnızca "X Hükümeti" adıyla yer alır.
-Savaş soyut bir cephe ve birlik oyunudur; sivillere yönelik eylem, vahşet ya da kitle imha silahı yoktur, haberler
-tarafsız dille yazılır.
+Ayrı bir Devlet modu yoktur: aynı oyunda belediyeleri ve cumhurbaşkanlığını kazanıp ülkeyi yönetirsin. Haritadaki
+bütün ülkelerin eyalet ve illeri oyunun başından beri gerçek birer bölge olarak yaşar; Türkiye'nin 81 ili de bu
+bölgelerdendir. Savaş soyut bir cephe ve birlik oyunudur; sivillere yönelik eylem, vahşet ya da kitle imha silahı
+yoktur, haberler tarafsız dille ve lider adı vermeden yazılır. Öteki ülkeler yalnızca "X Hükümeti" adıyla yer alır.
 
-- **Kurulum:** ülke seçimi (arama ya da öne çıkan 12 ülke; GSYİH, nüfus, asker ve güç sınıfı), liderin adı ve
-  görünüşü, yönetim biçimi (parlamenter demokrasi: savaşa Meclis tezkeresiyle girilir; güçlü merkezî yönetim:
-  tezkere yok ama her savaş istikrarı daha çok sarsar) ve harita rengi.
-- **Bölgeler:** her bölgenin sahibi ve denetleyeni, nüfusu, kalkınması, vergisi ve arazisi (ova, orman, tepelik,
-  dağlık, çöl, tundra) vardır. Arazi savunmayı ve yürüyüş süresini etkiler. Komşuluklar kara sınırlarından, yakın
-  kıyılar arasında da deniz bağlantılarından çıkarılır (`tools/build_komsu.js`).
-- **Ekonomi:** Ülke sekmesinde aylık denge (vergi, bağlı yönetimlerin haracı, ordu ve bina bakımı, savaş
-  gideri) görünür; vergi oranı düşük, normal ya da yüksek seçilir ve istikrarı etkiler.
-- **Binalar:** fabrika (vergi +%50), kışla (asker toplama ve insan gücü), tahkimat (savunma 1,4 kat, işgal iki kat
-  uzun) ve altyapı (kalkınma, hızlı yürüyüş, ikmal). Binalar zamanla yapılır ve aylık bakım ister.
-- **Ordu:** 10 binlik tümenler başkentte ya da kışlası olan bölgede 30 günde toplanır. Haritada birliğin rozetine
-  dokunup bir bölgeye dokununca birlik en kısa yoldan yürür. Birlik seçiliyken öteki dost rozetler soluklaşır ve
-  dokunuşu alttaki bölgeye bırakır, emir verilince seçim bırakılır. Birlikler bölünür, birleşir, terhis edilir; moral,
-  ikmal ve insan gücü havuzu vardır. Düşman bölgesinde kalan birlik orayı kuşatır, kuşatma çubuğu dolunca bölge işgal
-  edilir. Muharebeler haritada simgeyle gösterilir.
-- **Savaş:** gerekçe seçilir (toprakları geri alma, toprak talebi, saldırıya karşılık ya da gerekçesiz). Toprak
-  talebi birkaç ayda hazırlanır. Demokraside Meclis'te 600 sandalyelik canlı bir tezkere oylaması yapılır. Savaş
-  skoru işgal edilen topraklardan ve muharebelerden oluşur. Savaş yorgunluğu istikrarı ve parayı yer.
+- **Komuta cumhurbaşkanlığıyla gelir:** cumhurbaşkanı sensen sekme çubuğuna **Ordu** sekmesi eklenir ve "Ordu artık
+  senin emrinde" penceresi açılır. Seçimi kaybedersen komuta hükümete geçer, sekme kalkar ve haber düşer. Kayıt
+  komutanın kim olduğunu saklar.
+- **Muhalefetteyken:** ordu yapay zekâ hükümetinin elindedir. Hükümet asker toplar, gelen barış tekliflerini
+  değerlendirir, birkaç ay sonra tazminatlı ya da beyaz barış arar ve ilişkisi çok kötü bir komşuya karşı Meclis'e
+  tezkere sunabilir. O zaman partinin milletvekillerinin oyunu sen belirlersin (kabul, ret ya da çekimser); her
+  seçimin seçmen gruplarında karşılığı vardır. Reddedilen tezkere hükümeti yıpratır.
+- **Ordu sekmesi:** iki alt sekmesi vardır. **Birlikler** sekmesi seçili bölgeyi, ordunun özetini (asker, savunma
+  fonu, aylık fon, insan gücü), asker toplamayı ve birlik listesini; **Savaş** sekmesi süren savaşları, savaş
+  yorgunluğunu ve komşu ülkeleri gösterir. Haritada bir komşuya dokununca onun kartı açılır: savaş ilanı ve dış
+  ilişkiler oradadır. Ordu sekmesine geçince harita Türkiye ve komşularına yakınlaşır, harita açıklaması harekât
+  haritasına döner.
+- **Bölgeler ve binalar:** her bölgenin sahibi ve denetleyeni, nüfusu, kalkınması, vergisi ve arazisi (ova, orman,
+  tepelik, dağlık, çöl, tundra) vardır. Arazi savunmayı ve yürüyüş süresini etkiler. Komşuluklar kara sınırlarından,
+  yakın kıyılar arasında da deniz bağlantılarından çıkarılır (`tools/build_komsu.js`). Fabrika, kışla, tahkimat ve
+  altyapı zamanla yapılır ve aylık bakım ister.
+- **Birlikler:** 10 binlik tümenler başkentte ya da kışlası olan bölgede 30 günde toplanır. Birliğin rozetine
+  dokunup bir bölgeye dokununca birlik en kısa yoldan yürür. Birlikler bölünür, birleşir, terhis edilir; moral,
+  ikmal ve insan gücü havuzu vardır. Düşman bölgesinde kalan birlik orayı kuşatır ve işgal eder.
+- **Savaş ve Meclis:** gerekçe seçilir (toprakları geri alma, toprak talebi, saldırıya karşılık ya da gerekçesiz).
+  Tezkere oylaması Meclis'in gerçek sandalyeleriyle yapılır: iktidar ve ortakları büyük ölçüde kabul eder, öteki
+  partiler ideolojilerine göre oy verir, bağımsızlar da sayılır. Oylamadan sonra partilere göre kabul, ret ve
+  çekimser oyları görünür.
+- **Bütçe:** ordunun aylık ödeneği devlet bütçesinin savunma kaleminden gelir; bakım, binalar ve savaş sırasındaki
+  %25 harekât gideri bu fondan ödenir. Fon eksiye düşerse hazineden ek bütçe çıkar ve borç artar. Bütçe kartında
+  "Harekât" gideri ve ilhak edilen bölgelerin "İlhak gelirleri" ayrı satır olarak görünür; tazminatlar da hazineye
+  girer ya da hazineden çıkar.
+- **Piyasa:** Türkiye'nin taraf olduğu bir savaş başladığında dolar sıçrar, borsa düşer ve risk primi (CDS) artar.
+  Savaş sürdükçe risk primi ve petrol fiyatı baskı altında kalır. Dünya sekmesindeki savaş kartında Türkiye'nin
+  savaşları en üstte durur.
+- **Anket:** savaşın ilk aylarında iktidara bayrak etrafında kenetlenme desteği gelir. Savaş yorgunluğu, kayıplar ve
+  işgal altındaki iller desteği eritir; kazanılan muharebeler ve ilhaklar destek kazandırır. Etki seçmen gruplarına
+  dağılır.
 - **Barış masası:** bölge ilhakı, tazminat, bağlı yönetim kurma ve ilhak edilmiş ulusları serbest bırakma; her
-  maddenin skor bedeli vardır, karşı taraf yalnızca kaldırabileceği bir anlaşmayı kabul eder. Yapay zekâ da durum
-  kötüleşince barış teklif eder, beyaz barış ya da teslim önerir.
+  maddenin skor bedeli vardır, karşı taraf yalnızca kaldırabileceği bir anlaşmayı kabul eder. İlhak edilen bölgeler
+  vergi ve insan gücü verir ama oy kullanmaz.
 - **Yapay zekâ ülkeleri** ordularını cepheye yığar, zayıf bölgeleri hedef alır ve fırsat bulunca savaş açar.
-- **Arayüz:** Bölge, Ordu, Savaş, Ülke, Dünya ve Haber sekmeleri; Siyasi, Arazi, Kalkınma ve İlişkiler harita
-  görünümleri; işgal edilen bölgeler taranır. Zaman durdur / 1× / 2× / 3× / 5× hızla akar. Yatay telefonda birlik
-  seçilince kitap kapanır ve haritanın altında birliğin adıyla küçük bir şerit çıkar. Kayıt ayrı tutulur ("Devam
-  et" en son oynanan oyunu açar).
 
 Sonraki aşamalar (deniz ve hava kuvvetleri, ittifaklar, ticaret ve teknoloji gibi) henüz yoktur.
 
@@ -431,13 +442,13 @@ Sonraki aşamalar (deniz ve hava kuvvetleri, ittifaklar, ticaret ve teknoloji gi
 | `js/sayfa.js` | Kaydırmasız arayüz: taşan panel ve pencereleri küçültür ya da sayfalara böler, sayfa çubuğu ve hareketleri |
 | `js/zaman.js` | Zaman akışı: gün gün ilerleyen takvim, durdur / 1× / 2× / 3× / 5× hız, bekleme kuralları, klavye kısayolları |
 | `js/pencere.js` | Menü penceresi: başlık, bölüm listesi ve bölümler arası geçiş |
-| `js/creator.js` | Karakter ve parti oluşturma (Devlet modunda ülke, lider ve yönetim adımları) |
-| `js/komsu.js` | Devlet modu bölge komşulukları, deniz bağlantıları ve arazi türleri (`tools/build_komsu.js` ile üretildi; gerektiğinde yüklenir) |
-| `js/devlet-veri.js` | Devlet modu verileri: ülke ekonomileri, arazi, yönetim biçimleri, binalar, savaş gerekçeleri |
-| `js/devlet.js` | Devlet modu durumu: bölge sahipliği, ekonomi, binalar, insan gücü, kayıt |
+| `js/creator.js` | Karakter ve parti oluşturma |
+| `js/komsu.js` | Bölge komşulukları, deniz bağlantıları ve arazi türleri (`tools/build_komsu.js` ile üretildi; gerektiğinde yüklenir) |
+| `js/devlet-veri.js` | Devlet katmanı verileri: ülke ekonomileri, arazi, yönetim biçimleri, binalar, savaş gerekçeleri |
+| `js/devlet.js` | Devlet katmanı: bölge sahipliği, savunma fonu ve bütçe bağlantısı, binalar, insan gücü, anket ve piyasa etkileri |
 | `js/ordu.js` | Birlikler, yol bulma, yürüyüş, muharebe, kuşatma ve işgal, yapay zekâ orduları |
-| `js/savas.js` | Savaş ilanı, Meclis tezkeresi, savaş skoru ve yorgunluğu, barış masası, yapay zekâ teklifleri |
-| `js/devlet-ui.js` | Devlet modu arayüzü: mod seçimi, kurucu adımları, harita katmanları, sekmeler, savaş ve barış pencereleri |
+| `js/savas.js` | Savaş ilanı, gerçek sandalyelerle Meclis tezkeresi, savaş skoru ve yorgunluğu, barış masası, yapay zekâ hükümeti ve teklifleri |
+| `js/devlet-ui.js` | Ordu sekmesi, harekât haritası, komuta devri, tezkere, savaş ve barış pencereleri |
 | `js/election.js` | Seçim gecesi ekranları, sandık sayacı, zafer balkonu ve boş salon sahneleri |
 | `js/avatar.js`, `js/flag.js`, `js/scene.js`, `js/map.js` | Çizim katmanları |
 
