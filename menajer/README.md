@@ -33,7 +33,7 @@ Oyun önce telefon için tasarlandı: altta menü (Masa, Müşteri, Haftayı oyn
 
 ## Logolar
 
-Kulüp armaları `logolar/<lig>-<kod>.png` dosyalarından gelir (ör. `logolar/tr-gs.png`) ve `js/logolar.js` içindeki listeye yazılır. Dosyası olmayan kulüp için renklerinden çizilmiş bir kalkan gösterilir. Armalar kulüplerin tescilli markalarıdır; kişisel kullanım dışında dağıtmayın.
+Kulüp armaları (114 kulübün hepsi, Wikipedia kaynaklı) `logolar/<lig>-<kod>.png` dosyalarından gelir (ör. `logolar/tr-gs.png`) ve `js/logolar.js` içindeki listeye yazılır. Dosyası olmayan kulüp için renklerinden çizilmiş bir kalkan gösterilir. Armalar kulüplerin tescilli markalarıdır; kişisel kullanım dışında dağıtmayın.
 
 ## Veri notu
 
