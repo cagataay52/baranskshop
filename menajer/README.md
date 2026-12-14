@@ -27,6 +27,14 @@ oyuncularla oynarsın. Kurulum gerekmez: `menajer/index.html` dosyasını açman
 
 Oyun her hafta tarayıcıya otomatik kaydedilir.
 
+## Mobil
+
+Oyun önce telefon için tasarlandı: altta menü (Masa, Müşteri, Haftayı oynat, Teklif, Daha), tam ekran oyuncu sayfası, tablolar yerine kartlar. Tarayıcıda "Ana ekrana ekle" ile uygulama gibi kurulur (manifest + service worker, çevrimdışı açılır).
+
+## Logolar
+
+Kulüp armaları `logolar/<lig>-<kod>.png` dosyalarından gelir (ör. `logolar/tr-gs.png`) ve `js/logolar.js` içindeki listeye yazılır. Dosyası olmayan kulüp için renklerinden çizilmiş bir kalkan gösterilir. Armalar kulüplerin tescilli markalarıdır; kişisel kullanım dışında dağıtmayın.
+
 ## Veri notu
 
 Kadrolar 2025/26 sezonu bilgisine dayanır; güç puanları oyun için verilmiş tahminlerdir. Kadroları

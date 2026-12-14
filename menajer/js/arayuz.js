@@ -14,6 +14,8 @@ const U = {
 
 /* ---------- küçük parçalar ---------- */
 function arma(t, sz = 18) {
+  const lk = t.lg + "-" + t.kod;
+  if (window.LOGO && LOGO.has(lk)) return `<img class="arma" src="logolar/${lk}.png" width="${sz}" height="${sz}" alt="" loading="lazy" decoding="async">`;
   const h = t.id % 3;
   const d = h === 0 ? `<rect x="9.5" y="0" width="5" height="28" fill="${t.c2}"/>` : h === 1 ? `<rect x="0" y="0" width="12" height="28" fill="${t.c2}"/>` : `<rect x="0" y="9" width="24" height="6" fill="${t.c2}"/>`;
   const yol = "M2 2h20v12c0 7-5 10.5-10 12C7 24.5 2 21 2 14z";
@@ -34,6 +36,11 @@ function agTag(p) {
 }
 const kulup = (p, sz) => p.t >= 0 ? `<button class="bag oy" data-t="${p.t}">${arma(G.t[p.t], sz)}<span>${esc(G.t[p.t].n)}</span></button>` : `<span class="mut">Serbest</span>`;
 const oyAd = (p) => `<span class="oy"><b>${esc(p.n)}</b><small>${esc(p.nat)}</small></span>`;
+function oyKart(p, ek = "", on = "") {
+  const kl = p.t >= 0 ? `${arma(G.t[p.t], 16)}<span>${esc(G.t[p.t].n)}</span>` : "<span>Serbest</span>";
+  return `<li class="${p.ag === 1 ? "biz" : ""}" data-p="${p.id}">${on || mv(p.pos)}<div class="kk"><b>${esc(p.n)}</b><small>${kl}<span>· ${p.age} yaş · ${para(deger(p))}</span></small>${ek}</div><div class="kr">${rk(p)}${rk(p, "pot")}</div></li>`;
+}
+const kartlar = (l, f = (p) => oyKart(p)) => `<ul class="kartlar mob-goster">${l.map(f).join("")}</ul>`;
 function mutlu(h) { const c = h >= 60 ? "" : h >= 35 ? "o" : "k"; return `<span class="mutlu" title="Mutluluk ${Math.round(h)}"><i class="${c}" style="width:${Math.round(h)}%"></i></span>`; }
 const adim = (x) => x > 2e6 ? 50000 : x > 2e5 ? 5000 : x > 2e4 ? 500 : 50;
 const tarihK = (a) => tarihYaz(tarih(a));
@@ -47,8 +54,9 @@ function tost(m, k = "") {
   d.className = k; d.textContent = m;
   const k2 = $("#tost");
   k2.appendChild(d);
-  while (k2.children.length > 2) k2.firstChild.remove();
-  setTimeout(() => d.remove(), 3800);
+  const mob = matchMedia("(max-width: 860px)").matches;
+  while (k2.children.length > (mob ? 1 : 2)) k2.firstChild.remove();
+  setTimeout(() => d.remove(), mob ? 2600 : 3800);
 }
 function sahaSvg(cls = "") {
   const dots = [[300, 720], [150, 600], [250, 620], [350, 620], [450, 600], [200, 470], [300, 500], [400, 470], [150, 320], [300, 290], [450, 320]];
@@ -80,6 +88,26 @@ function navCiz() {
     const r = k === "teklifler" && tek ? tek : k === "masa" && ok ? ok : 0;
     return `<a href="#${k}" class="${U.v === k ? "on" : ""}">${ad}${r ? `<span class="rozet">${r}</span>` : ""}</a>`;
   }).join("");
+}
+
+const IK = {
+  masa: '<path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/>',
+  musteriler: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/>',
+  teklifler: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+  daha: '<rect x="4" y="4" width="6.5" height="6.5"/><rect x="13.5" y="4" width="6.5" height="6.5"/><rect x="4" y="13.5" width="6.5" height="6.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5"/>',
+};
+const DAHA = ["scout", "oyuncular", "ligler", "ajans"];
+function altCiz() {
+  const tek = G.tek.filter((o) => o.durum === "acik").length;
+  const ok = G.in.filter((m) => !m.ok).length;
+  const a = (k, ad, r) => `<a href="#${k}" class="${U.v === k ? "on" : ""}"><svg viewBox="0 0 24 24" aria-hidden="true">${IK[k]}</svg>${ad}${r ? `<span class="rz">${r > 99 ? "99+" : r}</span>` : ""}</a>`;
+  $("#alt").innerHTML = a("masa", "Masa", ok) + a("musteriler", "Müşteri", 0) +
+    `<button class="oyn" type="button" data-act="oynat"${G.bitti ? " disabled" : ""}><span class="d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></span>Haftayı oynat</button>` +
+    a("teklifler", "Teklif", tek) +
+    `<a href="#daha" data-act="daha" class="${DAHA.includes(U.v) ? "on" : ""}"><svg viewBox="0 0 24 24" aria-hidden="true">${IK.daha}</svg>${DAHA.includes(U.v) ? esc(GORUNUM.find((g) => g[0] === U.v)[1]) : "Daha"}</a>`;
+}
+function dahaModal() {
+  modal(`<header><h2>Menü</h2></header><div class="modal-govde"><div class="daha">${GORUNUM.filter((g) => DAHA.includes(g[0])).map(([k, ad]) => `<a href="#${k}" class="${U.v === k ? "on" : ""}" data-act="mkapat">${ad}${k === "scout" && G.rap.length && G.rap[0].a >= aw() - 1 ? '<span class="rozet">yeni</span>' : ""}</a>`).join("")}</div><button class="dg" data-act="mkapat">Kapat</button></div>`);
 }
 
 /* ---------- masa ---------- */
@@ -134,7 +162,7 @@ function musterilerV() {
   const kom = m.reduce((s, p) => s + (p.t >= 0 ? p.w * p.fee / 100 : 0), 0);
   return `<div class="bas"><div><h1>Müşterilerin</h1><p>${m.length} oyuncu · toplam piyasa değeri ${para(top)} · haftalık komisyon ${para(kom)}</p></div>
     <div class="dgler"><a class="dg" href="#oyuncular">Oyuncu ara</a></div></div>
-  <section class="kutu">${m.length ? `<div class="tablo-k"><table><thead><tr>${th("mus", "ad", "Oyuncu")}<th>Mevki</th>${th("mus", "yas", "Yaş", "n")}${th("mus", "kul", "Kulüp")}${th("mus", "ovr", "Güç", "n")}${th("mus", "pot", "Pot.", "n")}${th("mus", "deg", "Değer", "n")}${th("mus", "maas", "Maaş/hf", "n gizle-k")}${th("mus", "kom", "Komisyon", "n gizle-k")}${th("mus", "ce", "Kulüp söz.", "n gizle-k")}${th("mus", "ae", "Bizimle", "n gizle-k")}<th class="n gizle-k">Sezon</th>${th("mus", "hap", "Mutluluk", "n")}</tr></thead><tbody>
+  <section class="kutu">${m.length ? kartlar(m, (p) => oyKart(p, `<small>${mutlu(p.hap)}<span>${p.t >= 0 ? "· " + para(p.w * p.fee / 100) + "/hf · söz. " + p.ce : "· kulüp arıyor"}</span></small>`)) + `<div class="tablo-k mob-gizle"><table><thead><tr>${th("mus", "ad", "Oyuncu")}<th>Mevki</th>${th("mus", "yas", "Yaş", "n")}${th("mus", "kul", "Kulüp")}${th("mus", "ovr", "Güç", "n")}${th("mus", "pot", "Pot.", "n")}${th("mus", "deg", "Değer", "n")}${th("mus", "maas", "Maaş/hf", "n gizle-k")}${th("mus", "kom", "Komisyon", "n gizle-k")}${th("mus", "ce", "Kulüp söz.", "n gizle-k")}${th("mus", "ae", "Bizimle", "n gizle-k")}<th class="n gizle-k">Sezon</th>${th("mus", "hap", "Mutluluk", "n")}</tr></thead><tbody>
     ${m.map((p) => `<tr class="tik" data-p="${p.id}"><td>${oyAd(p)}</td><td>${mv(p.pos)}</td><td class="n">${p.age}</td><td>${kulup(p)}</td><td class="n">${rk(p)}</td><td class="n">${rk(p, "pot")}</td><td class="n">${para(deger(p))}</td><td class="n gizle-k">${p.t >= 0 ? para(p.w) : "—"}</td><td class="n gizle-k">${p.t >= 0 ? para(p.w * p.fee / 100) + ` <span class="mut">%${p.fee}</span>` : "—"}</td><td class="n gizle-k ${p.t >= 0 && p.ce <= G.season + 1 ? "orta" : ""}">${p.t >= 0 ? p.ce : "—"}</td><td class="n gizle-k ${p.ae <= G.season + 1 ? "orta" : ""}">${p.ae}</td><td class="n gizle-k">${p.apps} m · ${p.gl} g · ${p.as} a</td><td class="n">${mutlu(p.hap)}</td></tr>`).join("")}
   </tbody></table></div>` : `<p class="bos">Henüz müşterin yok.</p>`}</section>`;
 }
@@ -201,12 +229,12 @@ function scoutV() {
     </section>
   </div>
   <section class="kutu"><header><h2>Raporlar</h2><span class="mut">son ${rap.length}</span></header>
-    ${rap.length ? `<div class="tablo-k"><table><thead><tr><th class="k">Not</th><th>Oyuncu</th><th>Mevki</th><th class="n">Yaş</th><th>Kulüp</th><th class="n">Güç</th><th class="n">Pot.</th><th class="gizle-k">Menajer</th><th class="n gizle-k">Rapor</th></tr></thead><tbody>
+    ${rap.length ? kartlar(rap.map((x) => x.p), (p) => oyKart(p, `<small>${agTag(p)}</small>`, `<span class="not ${raporNotu(p)}">${raporNotu(p)}</span>`)) + `<div class="tablo-k mob-gizle"><table><thead><tr><th class="k">Not</th><th>Oyuncu</th><th>Mevki</th><th class="n">Yaş</th><th>Kulüp</th><th class="n">Güç</th><th class="n">Pot.</th><th class="gizle-k">Menajer</th><th class="n gizle-k">Rapor</th></tr></thead><tbody>
     ${rap.map(({ r, p }) => `<tr class="tik" data-p="${p.id}"><td class="k"><span class="not ${raporNotu(p)}">${raporNotu(p)}</span></td><td>${oyAd(p)}</td><td>${mv(p.pos)}</td><td class="n">${p.age}</td><td>${kulup(p)}</td><td class="n">${rk(p)}</td><td class="n">${rk(p, "pot")}</td><td class="gizle-k">${agTag(p)}</td><td class="n gizle-k mut">${tarihK(r.a)} · ${esc(r.s.split(" ")[1] || r.s)}</td></tr>`).join("")}
     </tbody></table></div>` : `<p class="bos">Henüz rapor yok. Haftayı oynattıkça scoutların rapor yollar.</p>`}
   </section>
   <section class="kutu"><header><h2>İzleme listen</h2><span class="mut">"İzleme listem" görevli scout bu oyuncuları izler</span></header>
-    ${liste.length ? `<div class="tablo-k"><table><thead><tr><th>Oyuncu</th><th>Mevki</th><th class="n">Yaş</th><th>Kulüp</th><th class="n">Güç</th><th class="n">Pot.</th><th class="n gizle-k">Bilgi</th><th>Menajer</th></tr></thead><tbody>${liste.map((p) => `<tr class="tik" data-p="${p.id}"><td>${oyAd(p)}</td><td>${mv(p.pos)}</td><td class="n">${p.age}</td><td>${kulup(p)}</td><td class="n">${rk(p)}</td><td class="n">${rk(p, "pot")}</td><td class="n gizle-k">%${Math.round(p.kn)}</td><td>${agTag(p)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="bos">Listen boş. Bir oyuncunun sayfasından ekleyebilirsin.</p>`}
+    ${liste.length ? kartlar(liste, (p) => oyKart(p, `<small>${agTag(p)}<span>· bilgi %${Math.round(p.kn)}</span></small>`)) + `<div class="tablo-k mob-gizle"><table><thead><tr><th>Oyuncu</th><th>Mevki</th><th class="n">Yaş</th><th>Kulüp</th><th class="n">Güç</th><th class="n">Pot.</th><th class="n gizle-k">Bilgi</th><th>Menajer</th></tr></thead><tbody>${liste.map((p) => `<tr class="tik" data-p="${p.id}"><td>${oyAd(p)}</td><td>${mv(p.pos)}</td><td class="n">${p.age}</td><td>${kulup(p)}</td><td class="n">${rk(p)}</td><td class="n">${rk(p, "pot")}</td><td class="n gizle-k">%${Math.round(p.kn)}</td><td>${agTag(p)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="bos">Listen boş. Bir oyuncunun sayfasından ekleyebilirsin.</p>`}
   </section>`;
 }
 
@@ -239,7 +267,8 @@ function oyuncularV() {
       ${sel("yas", "Yaş", [["", "Hepsi"], ["19", "19 ve altı"], ["21", "21 ve altı"], ["23", "23 ve altı"], ["27", "27 ve altı"]], f.yas)}
       ${sel("st", "Menajer durumu", [["", "Hepsi"], ["yok", "Menajeri yok"], ["bit", "Görüşmeye açık"], ["rakip", "Rakip ajansta"], ["biz", "Senin müşterilerin"], ["liste", "İzleme listen"]], f.st)}
     </div>
-    <div class="tablo-k"><table><thead><tr>${th("oy", "ad", "Oyuncu")}<th>Mevki</th>${th("oy", "yas", "Yaş", "n")}${th("oy", "kul", "Kulüp")}${th("oy", "ovr", "Güç", "n")}${th("oy", "pot", "Pot.", "n")}${th("oy", "deg", "Değer", "n")}${th("oy", "kn", "Bilgi", "n gizle-k")}<th class="gizle-k">Menajer</th></tr></thead><tbody>
+    ${kartlar(sayfa, (p) => oyKart(p, `<small>${agTag(p)}</small>`))}
+    <div class="tablo-k mob-gizle"><table><thead><tr>${th("oy", "ad", "Oyuncu")}<th>Mevki</th>${th("oy", "yas", "Yaş", "n")}${th("oy", "kul", "Kulüp")}${th("oy", "ovr", "Güç", "n")}${th("oy", "pot", "Pot.", "n")}${th("oy", "deg", "Değer", "n")}${th("oy", "kn", "Bilgi", "n gizle-k")}<th class="gizle-k">Menajer</th></tr></thead><tbody>
     ${sayfa.map((p) => `<tr class="tik${p.ag === 1 ? " biz-satir" : ""}" data-p="${p.id}"><td>${oyAd(p)}</td><td>${mv(p.pos)}</td><td class="n">${p.age}</td><td>${kulup(p)}</td><td class="n">${rk(p)}</td><td class="n">${rk(p, "pot")}</td><td class="n">${para(deger(p))}</td><td class="n gizle-k">%${Math.round(p.kn)}</td><td class="gizle-k">${agTag(p)}</td></tr>`).join("") || `<tr><td colspan="9" class="bos">Bu filtreyle oyuncu yok.</td></tr>`}
     </tbody></table></div>
     <div class="sayfala"><span>${l.length} oyuncu · sayfa ${sf + 1} / ${Math.max(1, Math.ceil(l.length / N))}</span><span class="dgler"><button class="dg kucuk" data-act="sf" data-d="-1"${sf === 0 ? " disabled" : ""}>Önceki</button><button class="dg kucuk" data-act="sf" data-d="1"${(sf + 1) * N >= l.length ? " disabled" : ""}>Sonraki</button></span></div>
@@ -370,7 +399,7 @@ function kulupAc(id) {
     <div><small>İlk 11 ortalaması</small><b>${guc(id).toFixed(1)}</b></div>
     <div><small>Kadro</small><b>${sq.length} oyuncu</b></div>
   </div>
-  <div class="ck-bolum"><h3>Kadro</h3><table><thead><tr><th>Oyuncu</th><th>Mevki</th><th class="n">Yaş</th><th class="n">Güç</th><th class="n">Pot.</th><th class="gizle-k">Menajer</th></tr></thead><tbody>
+  <div class="ck-bolum"><h3>Kadro</h3>${kartlar(sq, (p) => oyKart(p, `<small>${xi.includes(p.id) ? "<span>ilk 11 ·</span>" : ""}${agTag(p)}</small>`))}<table class="mob-gizle"><thead><tr><th>Oyuncu</th><th>Mevki</th><th class="n">Yaş</th><th class="n">Güç</th><th class="n">Pot.</th><th class="gizle-k">Menajer</th></tr></thead><tbody>
     ${sq.map((p) => `<tr class="tik${p.ag === 1 ? " biz-satir" : ""}" data-p="${p.id}"><td><span class="oy"><b>${esc(p.n)}</b>${xi.includes(p.id) ? `<small>ilk 11</small>` : ""}</span></td><td>${mv(p.pos)}</td><td class="n">${p.age}</td><td class="n">${rk(p)}</td><td class="n">${rk(p, "pot")}</td><td class="gizle-k">${agTag(p)}</td></tr>`).join("")}
   </tbody></table></div>`);
 }
@@ -466,7 +495,7 @@ function hepsi(kaydir) {
   if (!G) return;
   const h = location.hash.slice(1);
   U.v = VIEWS[h] ? h : "masa";
-  bantCiz(); navCiz();
+  bantCiz(); navCiz(); altCiz();
   const odak = document.activeElement && document.activeElement.id === "oyAra" ? document.activeElement.selectionStart : null;
   ana.innerHTML = VIEWS[U.v]();
   if (odak != null) { const i = $("#oyAra"); i.focus(); i.setSelectionRange(odak, odak); }
@@ -484,7 +513,9 @@ document.addEventListener("click", (e) => {
     const d = el.dataset;
     switch (a) {
       case "kapat": return cekmeceKapat();
-      case "mkapat": return modalKapat();
+      case "mkapat": modalKapat(); if (el.tagName !== "A") return; return;
+      case "daha": e.preventDefault(); return dahaModal();
+      case "oynat": return oynat();
       case "git": cekmeceKapat(); location.hash = "#" + d.h; return;
       case "msg": {
         const m = G.in.find((x) => x.id === +d.id);
@@ -542,8 +573,10 @@ document.addEventListener("keydown", (e) => {
 $("#perde").addEventListener("click", cekmeceKapat);
 $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") modalKapat(); });
 window.addEventListener("hashchange", () => { if (G) hepsi(true); });
-$("#oynat").addEventListener("click", () => {
-  if (!G || G.bitti) return;
+$("#oynat").addEventListener("click", () => oynat());
+function oynat() {
+  if (!G || G.bitti || oynuyor) return;
+  oynuyor = true;
   const once = { cash: G.ag.cash, msg: G.msgId, trs: G.ag.trs };
   const b = $("#oynat"); b.disabled = true;
   setTimeout(() => {
@@ -559,9 +592,11 @@ $("#oynat").addEventListener("click", () => {
     if (diger > 0) parca.push(`${diger} mesaj`);
     tost(parca.join(" · "), net < 0 ? "" : "iyi");
     if (G.bitti) onay("Şirket iflas etti", "Kasa €150 binden fazla eksiye düştü. Yeni bir şirketle baştan başlayabilirsin.", "Yeni oyun", () => { kayitSil(); G = null; giris(false); });
+    oynuyor = false;
     hepsi();
   }, 10);
-});
+}
+let oynuyor = false;
 
 /* ---------- giriş ---------- */
 function giris(devamVar) {

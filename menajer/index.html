@@ -2,7 +2,15 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0d0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bonservis">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikon/ikon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="ikon/apple-touch-icon.png">
 <title>Bonservis — futbol menajerliği</title>
 <meta name="claude:search" content="Bonservis, tarayıcıda oynanan bir futbol menajerliği oyunu. Kendi menajerlik şirketini kurup Süper Lig ve Avrupa'nın beş büyük liginde gerçek kulüplerdeki oyuncuları scout ekibinle bulur, temsil sözleşmesi imzalar, transfer dönemlerinde kulüplerle pazarlık edersin. Spor gazetesi havasında, siyah üst bant ve kırmızı vurgulu, yoğun tablolu bir menajer masası görünümünde.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,6 +28,7 @@
   </header>
   <nav class="nav" id="nav"></nav>
   <main id="ana" tabindex="-1"></main>
+  <nav class="altmenu" id="alt" aria-label="Menü"></nav>
 </div>
 <div class="perde" id="perde" hidden></div>
 <aside class="cekmece" id="cekmece" hidden aria-modal="true" role="dialog"></aside>
@@ -33,7 +42,9 @@
 <script src="js/veri/it.js"></script>
 <script src="js/veri/de.js"></script>
 <script src="js/veri/fr.js"></script>
+<script src="js/logolar.js"></script>
 <script src="js/motor.js"></script>
 <script src="js/arayuz.js"></script>
+<script>try { if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !/claude/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}</script>
 </body>
 </html>
