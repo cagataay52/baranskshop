@@ -1033,16 +1033,30 @@ function zonAdi(d) {
 }
 let apiKey = ""; try { apiKey = localStorage.getItem("skoragi-api-key") || ""; } catch (e) {}
 const apiOnb = new Map();
+const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 function hataCevir(m) {
- if (/season/i.test(m) && /plan|access/i.test(m)) return "Planın bu sezonu kapsamıyor. Ücretsiz planda güncel sezon kapalı olabilir. API'nin mesajı: " + m;
+ if (/suspend/i.test(m)) return "API-Football hesabın askıya alınmış görünüyor; dashboard.api-football.com adresinden kontrol et. API'nin mesajı: " + m;
+ if (/per minute|too many requests/i.test(m)) return "Dakikalık istek sınırına takıldın (ücretsiz planda dakikada 10 istek). Bir dakika bekleyip tekrar dene. API'nin mesajı: " + m;
+ if (/season/i.test(m) && /plan|access/i.test(m)) return "Planın bu sezonu kapsamıyor (ücretsiz plan yalnızca 2022-2024 sezonlarını açıyor; güncel sezon için ücretli plan gerekir). API'nin mesajı: " + m;
+ if (/plan/i.test(m) && /parameter/i.test(m)) return "Bu özellik ücretsiz planda kapalı. API'nin mesajı: " + m;
  if (/token|key|not registered|invalid/i.test(m)) return "API anahtarı geçersiz görünüyor. API'nin mesajı: " + m;
  if (/requests|limit|rate/i.test(m)) return "İstek hakkın dolmuş olabilir. API'nin mesajı: " + m;
  return "API hatası: " + m;
 }
+const apiZaman = [];
+async function sinir() {
+ for (;;) {
+  const n = Date.now(); while (apiZaman.length && n - apiZaman[0] > 60000) apiZaman.shift();
+  if (apiZaman.length < 8) { apiZaman.push(n); return; }
+  const w = 60500 - (n - apiZaman[0]); durum(`Dakikalık sınırı aşmamak için ${Math.ceil(w / 1000)} sn bekleniyor…`); await bekle(w);
+ }
+}
+let idsKapali = false;
 async function api(yol, prm) {
  const q = new URLSearchParams(prm || {}).toString(), url = APIURL + yol + (q ? "?" + q : "");
  const h = apiOnb.get(url); if (h && Date.now() - h.t < 600000) return h.v;
  if (!apiKey) throw new Error("Önce API anahtarını gir.");
+ await sinir();
  let r; try { r = await fetch(url, { headers: { "x-apisports-key": apiKey } }); } catch (e) { throw new Error("API'ye bağlanılamadı. Claude içindeki sürüm dış sitelere bağlanamaz; canlı veri için editörü GitHub Pages adresinden aç."); }
  const j = await r.json().catch(() => null);
  if (!j) throw new Error("API yanıtı okunamadı (HTTP " + r.status + ").");
@@ -1061,9 +1075,15 @@ const sezon = () => parseInt(S.api.sezon, 10) || buSezon();
 const bitti = (f) => ["FT", "AET", "PEN", "AWD", "WO"].includes(f.fixture?.status?.short);
 function durum(m, hata) { const e = $("#api-durum"); e.textContent = m + (apiKalan != null && !hata ? `  ·  Bugün kalan istek: ${apiKalan}` : ""); e.style.color = hata ? "#ff8a7a" : ""; }
 function temaLig(alt) { const l = lig(); S.tema = l.tema; S.etiket = alt || l.ad; }
+async function sezonMaclari() { return (await api("fixtures", { league: lig().id, season: sezon() })) || []; }
+const oynanmadi = (f) => ["NS", "TBD"].includes(f.fixture?.status?.short);
 function sonTur(list, enYeni) {
  const s = [...list].sort((a, b) => (enYeni ? b.fixture.timestamp - a.fixture.timestamp : a.fixture.timestamp - b.fixture.timestamp));
- const tur = s[0]?.league?.round; return { tur, maclar: s.filter((f) => f.league.round === tur).sort((a, b) => a.fixture.timestamp - b.fixture.timestamp) };
+ if (!s.length) return { tur: "", maclar: [] };
+ const t0 = s[0].fixture.timestamp, say = {};
+ for (const f of s) { if (Math.abs(f.fixture.timestamp - t0) > 5 * 86400) break; say[f.league.round] = (say[f.league.round] || 0) + 1; }
+ const tur = Object.keys(say).sort((a, b) => say[b] - say[a])[0];
+ return { tur, maclar: s.filter((f) => f.league.round === tur).sort((a, b) => a.fixture.timestamp - b.fixture.timestamp) };
 }
 function gunlere(maclar, satirF) {
  const gunler = [...new Set(maclar.map((f) => gunBasligi(f.fixture.date)))], cok = gunler.length > 1, out = []; let g0 = "";
@@ -1109,7 +1129,7 @@ const ISLER = {
   return rows.length > 20 ? `${rows.length} takım var; ilk 18 gösteriliyor. Devamı için "Gösterilecek sıralar"ı 19-${rows.length} yap.` : `${rows.length} takımlık tablo geldi.`;
  },
  async sonuclar() {
-  const r = (await api("fixtures", { league: lig().id, season: sezon(), last: 40 })).filter(bitti);
+  const r = (await sezonMaclari()).filter(bitti);
   if (!r.length) throw new Error("Oynanmış maç bulunamadı.");
   const { tur, maclar } = sonTur(r, true), d = S.d.sonuclar;
   d.veri = gunlere(maclar, (f) => `${takimAl(f.teams.home)} | ${f.goals.home}-${f.goals.away} | ${takimAl(f.teams.away)}`);
@@ -1117,8 +1137,8 @@ const ISLER = {
   return `${maclar.length} maç geldi (${turAdi(tur)}).`;
  },
  async takvim() {
-  const r = await api("fixtures", { league: lig().id, season: sezon(), next: 40 });
-  if (!r.length) throw new Error("Yaklaşan maç bulunamadı.");
+  const r = (await sezonMaclari()).filter(oynanmadi);
+  if (!r.length) throw new Error("Bu sezonda oynanmamış maç kalmadı.");
   const { tur, maclar } = sonTur(r, false), d = S.d.takvim;
   d.veri = gunlere(maclar, (f) => `${f.fixture.status?.short === "TBD" ? "—" : saatAl(f.fixture.date)} | ${takimAl(f.teams.home)} | ${takimAl(f.teams.away)}`);
   d.alt = `${lig().ad} · ${turAdi(tur)}`; temaLig(d.alt);
@@ -1133,13 +1153,18 @@ const ISLER = {
   return `${Math.min(10, r.length)} oyuncu geldi.`;
  },
  async onbir() {
-  const r = (await api("fixtures", { league: lig().id, season: sezon(), last: 40 })).filter(bitti);
+  const r = (await sezonMaclari()).filter(bitti);
   if (!r.length) throw new Error("Oynanmış maç bulunamadı.");
   const { tur, maclar } = sonTur(r, true), ids = maclar.map((f) => f.fixture.id).slice(0, 20);
   const oy = [], topla = (takimlar) => { for (const t of takimlar || []) { const ta = takimAl(t.team); for (const p of t.players || []) { const g = p.statistics?.[0]?.games; const pu = parseFloat(g?.rating); if (!pu || (g.minutes || 0) < 45) continue; oy.push({ ad: p.player?.name, takim: ta, poz: g.position, puan: pu }); } } };
-  const det = await api("fixtures", { ids: ids.join("-") });
-  for (const f of det) topla(f.players);
-  if (!oy.length) for (const id of ids.slice(0, 12)) topla(await api("fixtures/players", { fixture: id }));
+  if (!idsKapali) try { const det = await api("fixtures", { ids: ids.join("-") }); for (const f of det) topla(f.players); } catch (e) { if (!/ids/i.test(e.message)) throw e; idsKapali = true; }
+  if (!oy.length) for (let i = 0; i < ids.length; i++) {
+   durum(`Oyuncu puanları çekiliyor: ${i + 1}/${ids.length}. maç. Ücretsiz planda dakikada 10 istek sınırı olduğu için yaklaşık 1 dakika sürer…`);
+   const t0 = Date.now(); let r;
+   try { r = await api("fixtures/players", { fixture: ids[i] }); }
+   catch (e) { if (!/dakikalık/i.test(e.message)) throw e; durum("Dakikalık sınıra takıldı; 1 dakika bekleyip devam ediyor…"); await bekle(61000); r = await api("fixtures/players", { fixture: ids[i] }); }
+   topla(r); void t0;
+  }
   if (!oy.length) throw new Error("Bu hafta için oyuncu puanı yok. Planın oyuncu istatistiklerini kapsamıyor olabilir.");
   oy.sort((a, b) => b.puan - a.puan);
   const kul = new Set(), al = (poz, n) => { const x = oy.filter((o) => o.poz === poz && !kul.has(o)).slice(0, n); x.forEach((o) => kul.add(o)); return x; };
@@ -1152,9 +1177,9 @@ const ISLER = {
   return `${turAdi(tur)}: ${maclar.length} maçtaki ${oy.length} oyuncunun puanına göre 4-3-3 kuruldu.`;
  },
  async maclar(tip) {
-  const r = await api("fixtures", tip === "son" ? { league: lig().id, season: sezon(), last: 20 } : { league: lig().id, season: sezon(), next: 20 });
-  macListesi = (tip === "son" ? r.filter(bitti) : r).sort((a, b) => (tip === "son" ? b.fixture.timestamp - a.fixture.timestamp : a.fixture.timestamp - b.fixture.timestamp));
-  if (!macListesi.length) throw new Error("Maç bulunamadı.");
+  const r = await sezonMaclari();
+  macListesi = r.filter(tip === "son" ? bitti : oynanmadi).sort((a, b) => (tip === "son" ? b.fixture.timestamp - a.fixture.timestamp : a.fixture.timestamp - b.fixture.timestamp)).slice(0, 30);
+  if (!macListesi.length) throw new Error(tip === "son" ? "Oynanmış maç bulunamadı." : "Bu sezonda oynanmamış maç kalmadı.");
   macTip = tip; macSecili = "";
   const sel = $("#a-mac"); sel.innerHTML = macSecenek(tip); $("#a-secim").hidden = false; sel.focus();
   return `${macListesi.length} maç listelendi; birini seç.`;
