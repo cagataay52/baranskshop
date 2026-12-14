@@ -62,6 +62,8 @@ fieldset legend{padding:0 6px;font-weight:700;font-size:15px}
 .file{position:relative;overflow:hidden}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .cap{width:100%;min-height:220px}
+.chk{min-height:44px;cursor:pointer;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--ac);margin:0}
 .logos{display:flex;flex-wrap:wrap;gap:8px}
 .logo{display:flex;align-items:center;gap:6px;border:1px solid var(--ln);border-radius:10px;padding:4px 4px 4px 4px;background:var(--p2);font-size:14px}
 .logo button{min-height:36px;min-width:36px;border:0;background:transparent;color:var(--mut);cursor:pointer;border-radius:8px}
@@ -146,12 +148,13 @@ fieldset legend{padding:0 6px;font-weight:700;font-size:15px}
     <label class="f h"><span>Alt bilgi (sağ alt)</span><input id="m-alt" type="text"></label>
     <div class="f h"><span>Marka rengi</span><input id="m-renk" type="color"></div>
     <div class="row"><span class="thumb" id="m-logo-th"></span><label class="btn file">Logo yükle<input type="file" id="m-logo" accept="image/*"></label><button class="btn" id="m-logo-sil">Yazı logosuna dön</button></div>
+    <label class="row chk"><input type="checkbox" id="m-gercek"> Gerçek kulüp logolarını kullan (46 kulüp, Wikipedia'dan yüklenir)</label>
    </div>
   </div>
 
   <div class="sec">
    <h2>Takım logoları</h2>
-   <p class="note" style="margin:0 0 10px">Bir takım alanına logo yüklediğinde buraya eklenir ve o takım adı geçen bütün şablonlarda (takvim, sonuçlar, puan tablosu) kullanılır. Logo yoksa takım renkleriyle arma çizilir.</p>
+   <p class="note" style="margin:0 0 10px">Bir takım alanına logo yüklediğinde buraya eklenir ve o takım adı geçen bütün şablonlarda (takvim, sonuçlar, puan tablosu) kullanılır. 46 kulübün gerçek logosu hazır gelir (Marka bölümünden kapatılabilir); yüklediğin logo her zaman önce gelir. Logo yoksa takım renkleriyle arma çizilir.</p>
    <div class="logos" id="logos"></div>
   </div>
  </aside>
@@ -199,6 +202,58 @@ const TAKIM = [
  ["PSV","PSV","#ed1c24","#ffffff"],["Olympiakos","OLY","#e30613","#ffffff"],["Celtic","CEL","#018749","#ffffff"],
  ["Türkiye","TÜR","#e30a17","#ffffff"],
 ];
+/* Kulüp armaları: Wikipedia'daki dosyalar; tarayıcı doğrudan oradan yükler. */
+const LOGO_URL = {
+ "Galatasaray": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Galatasaray_S.K._Logo_2026_5-stars.svg/960px-Galatasaray_S.K._Logo_2026_5-stars.svg.png",
+ "Fenerbahçe": "https://thumb.wikimedia.org/wikipedia/en/thumb/3/39/Fenerbah%C3%A7e.svg/960px-Fenerbah%C3%A7e.svg.png",
+ "Beşiktaş": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/BesiktasJK-Logo.svg/960px-BesiktasJK-Logo.svg.png",
+ "Trabzonspor": "https://thumb.wikimedia.org/wikipedia/en/thumb/d/de/Trabzonspor_Amblem.svg/960px-Trabzonspor_Amblem.svg.png",
+ "Başakşehir": "https://thumb.wikimedia.org/wikipedia/en/thumb/e/e1/%C4%B0stanbul_Ba%C5%9Fak%C5%9Fehir_logo.svg/960px-%C4%B0stanbul_Ba%C5%9Fak%C5%9Fehir_logo.svg.png",
+ "Samsunspor": "https://thumb.wikimedia.org/wikipedia/en/thumb/8/83/Samsunspor_crest.svg/960px-Samsunspor_crest.svg.png",
+ "Göztepe": "https://thumb.wikimedia.org/wikipedia/en/thumb/0/07/G%C3%B6ztepe_S.K._logo.svg/960px-G%C3%B6ztepe_S.K._logo.svg.png",
+ "Eyüpspor": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Ey%C3%BCpspor_Logosu.png/960px-Ey%C3%BCpspor_Logosu.png",
+ "Kasımpaşa": "https://thumb.wikimedia.org/wikipedia/en/thumb/1/18/Kasimpasa_logo.svg/960px-Kasimpasa_logo.svg.png",
+ "Konyaspor": "https://thumb.wikimedia.org/wikipedia/en/thumb/d/d1/Konyaspor_logo.svg/960px-Konyaspor_logo.svg.png",
+ "Antalyaspor": "https://thumb.wikimedia.org/wikipedia/en/thumb/8/83/Antalyaspor_logo.svg/960px-Antalyaspor_logo.svg.png",
+ "Alanyaspor": "https://thumb.wikimedia.org/wikipedia/en/thumb/4/40/Alanyaspor_logo.svg/960px-Alanyaspor_logo.svg.png",
+ "Gaziantep FK": "https://thumb.wikimedia.org/wikipedia/en/thumb/c/c6/Gazi%C5%9Fehir_Gaziantep_logo.svg/960px-Gazi%C5%9Fehir_Gaziantep_logo.svg.png",
+ "Kayserispor": "https://thumb.wikimedia.org/wikipedia/en/thumb/f/f4/Kayserispor_logo.svg/960px-Kayserispor_logo.svg.png",
+ "Rizespor": "https://thumb.wikimedia.org/wikipedia/en/thumb/9/9c/%C3%87aykur_Rizespor_logo.svg/960px-%C3%87aykur_Rizespor_logo.svg.png",
+ "Kocaelispor": "https://thumb.wikimedia.org/wikipedia/en/thumb/8/8e/Kocaelispor_logo.svg/960px-Kocaelispor_logo.svg.png",
+ "Gençlerbirliği": "https://thumb.wikimedia.org/wikipedia/en/thumb/1/13/Gen%C3%A7lerbirli%C4%9Fi_S.K._crest.svg/960px-Gen%C3%A7lerbirli%C4%9Fi_S.K._crest.svg.png",
+ "Fatih Karagümrük": "https://upload.wikimedia.org/wikipedia/en/e/ea/Fatih_Karag%C3%BCmr%C3%BCk_S.K..png",
+ "Real Madrid": "https://thumb.wikimedia.org/wikipedia/en/thumb/5/56/Real_Madrid_CF.svg/960px-Real_Madrid_CF.svg.png",
+ "Barcelona": "https://thumb.wikimedia.org/wikipedia/en/thumb/4/47/FC_Barcelona_%28crest%29.svg/960px-FC_Barcelona_%28crest%29.svg.png",
+ "Atlético Madrid": "https://thumb.wikimedia.org/wikipedia/en/thumb/f/f9/Atletico_Madrid_Logo_2024.svg/960px-Atletico_Madrid_Logo_2024.svg.png",
+ "Manchester City": "https://thumb.wikimedia.org/wikipedia/en/thumb/e/eb/Manchester_City_FC_badge.svg/960px-Manchester_City_FC_badge.svg.png",
+ "Liverpool": "https://thumb.wikimedia.org/wikipedia/en/thumb/0/0c/Liverpool_FC.svg/960px-Liverpool_FC.svg.png",
+ "Arsenal": "https://thumb.wikimedia.org/wikipedia/en/thumb/5/53/Arsenal_FC.svg/960px-Arsenal_FC.svg.png",
+ "Chelsea": "https://thumb.wikimedia.org/wikipedia/en/thumb/c/cc/Chelsea_FC.svg/960px-Chelsea_FC.svg.png",
+ "Manchester United": "https://thumb.wikimedia.org/wikipedia/en/thumb/7/7a/Manchester_United_FC_crest.svg/960px-Manchester_United_FC_crest.svg.png",
+ "Tottenham": "https://thumb.wikimedia.org/wikipedia/en/thumb/b/b4/Tottenham_Hotspur.svg/960px-Tottenham_Hotspur.svg.png",
+ "Newcastle": "https://thumb.wikimedia.org/wikipedia/en/thumb/8/87/Newcastle_United_FC_2026_crest.svg/960px-Newcastle_United_FC_2026_crest.svg.png",
+ "Bayern Münih": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/FC_Bayern_M%C3%BCnchen_logo_%282024%29.svg/960px-FC_Bayern_M%C3%BCnchen_logo_%282024%29.svg.png",
+ "Borussia Dortmund": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Borussia_Dortmund_logo.svg/960px-Borussia_Dortmund_logo.svg.png",
+ "Bayer Leverkusen": "https://thumb.wikimedia.org/wikipedia/en/thumb/5/59/Bayer_04_Leverkusen_logo.svg/960px-Bayer_04_Leverkusen_logo.svg.png",
+ "Paris Saint-Germain": "https://thumb.wikimedia.org/wikipedia/en/thumb/a/a7/Paris_Saint-Germain_F.C..svg/960px-Paris_Saint-Germain_F.C..svg.png",
+ "Inter": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/FC_Internazionale_Milano_2021.svg/960px-FC_Internazionale_Milano_2021.svg.png",
+ "Milan": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Logo_of_AC_Milan.svg/960px-Logo_of_AC_Milan.svg.png",
+ "Juventus": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Juventus_FC_-_logo_black_%28Italy%2C_2020%29.svg/960px-Juventus_FC_-_logo_black_%28Italy%2C_2020%29.svg.png",
+ "Napoli": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/SSC_Napoli_2025_%28white_and_azure%29.svg/960px-SSC_Napoli_2025_%28white_and_azure%29.svg.png",
+ "Roma": "https://thumb.wikimedia.org/wikipedia/en/thumb/f/f7/AS_Roma_logo_%282017%29.svg/960px-AS_Roma_logo_%282017%29.svg.png",
+ "Atalanta": "https://thumb.wikimedia.org/wikipedia/en/thumb/f/f2/Atalanta_BC_new_logo.svg/960px-Atalanta_BC_new_logo.svg.png",
+ "Benfica": "https://thumb.wikimedia.org/wikipedia/en/thumb/a/a2/SL_Benfica_logo.svg/960px-SL_Benfica_logo.svg.png",
+ "Porto": "https://thumb.wikimedia.org/wikipedia/en/thumb/f/f1/FC_Porto.svg/960px-FC_Porto.svg.png",
+ "Sporting CP": "https://thumb.wikimedia.org/wikipedia/en/thumb/9/97/Sporting_Clube_de_Portugal_logo_%282026%29.svg/960px-Sporting_Clube_de_Portugal_logo_%282026%29.svg.png",
+ "Ajax": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Logo_AFC_Ajax_%281928-1991%2C_2025-%29.png/960px-Logo_AFC_Ajax_%281928-1991%2C_2025-%29.png",
+ "PSV": "https://thumb.wikimedia.org/wikipedia/en/thumb/0/05/PSV_Eindhoven.svg/960px-PSV_Eindhoven.svg.png",
+ "Olympiakos": "https://thumb.wikimedia.org/wikipedia/en/thumb/a/a2/Olympiacos_FC_crest.svg/960px-Olympiacos_FC_crest.svg.png",
+ "Celtic": "https://thumb.wikimedia.org/wikipedia/en/thumb/7/71/Celtic_FC_crest.svg/960px-Celtic_FC_crest.svg.png",
+ "Türkiye": "https://thumb.wikimedia.org/wikipedia/en/thumb/7/70/Turkish_Football_Federation_crest.svg/960px-Turkish_Football_Federation_crest.svg.png"
+};
+const LOGO_K = Object.fromEntries(Object.entries(LOGO_URL).map(([k, v]) => [String(k).toLocaleLowerCase("tr-TR"), v]));
+const LOGO_SET = new Set(Object.values(LOGO_URL));
+const BEYAZ = new Set(["juventus"]);
 const ALIAS = { "çaykur rizespor": "rizespor", "rams başakşehir": "başakşehir", "istanbul başakşehir": "başakşehir", "bayern": "bayern münih", "psg": "paris saint-germain", "man city": "manchester city", "man united": "manchester united", "dortmund": "borussia dortmund", "leverkusen": "bayer leverkusen", "atletico madrid": "atlético madrid", "inter milan": "inter", "ac milan": "milan", "sporting": "sporting cp", "olympiacos": "olympiakos", "karagümrük": "fatih karagümrük", "gaziantep": "gaziantep fk" };
 
 /* ---------- yardımcılar ---------- */
@@ -218,7 +273,8 @@ function takimBul(ad) {
  let k = norm(ad); k = ALIAS[k] || k;
  const p = TAKIM.find((t) => norm(t[0]) === k);
  const vl = S.vlogo && (S.vlogo[norm(ad)] || (p && S.vlogo[norm(p[0])]));
- const logo = S.logos[norm(ad)] || (p && S.logos[norm(p[0])]) || (vl ? "u:" + vl : "");
+ const pk = p ? norm(p[0]) : "", yl = S.marka.gercekLogo !== false && pk && LOGO_K[pk] ? "u:" + LOGO_K[pk] + (BEYAZ.has(pk) ? "#beyaz" : "") : "";
+ const logo = S.logos[norm(ad)] || (p && S.logos[norm(p[0])]) || yl || (vl ? "u:" + vl : "");
  if (p) return { ad: ad || p[0], kisa: p[1], r1: p[2], r2: p[3], logo };
  let h = 0; for (const ch of k) h = (h * 31 + ch.codePointAt(0)) % 360;
  return { ad, kisa: kisalt(ad), r1: hsl2hex(h, 55, 34), r2: hsl2hex((h + 40) % 360, 70, 62), logo };
@@ -283,7 +339,7 @@ function buSezon() { const n = new Date(); return n.getMonth() >= 6 ? n.getFullY
 function varsayilan() {
  const d = {}; for (const k in T) d[k] = JSON.parse(JSON.stringify(T[k].ornek));
  return { tpl: "sonuc", fmt: "4x5", tema: "superlig", etiket: "Süper Lig · 16. Hafta",
-  marka: { ad: "Skor Ağı", kul: "@skoragi", alt: "#SkorAğı", renk: "#ff4d2e", logo: "" }, mac: JSON.parse(JSON.stringify(MAC0)), d, logos: {}, vlogo: {}, api: { lig: 203, sezon: buSezon() } };
+  marka: { ad: "Skor Ağı", kul: "@skoragi", alt: "#SkorAğı", renk: "#ff4d2e", logo: "", gercekLogo: true }, mac: JSON.parse(JSON.stringify(MAC0)), d, logos: {}, vlogo: {}, api: { lig: 203, sezon: buSezon() } };
 }
 
 /* ---------- durum ve kayıt ---------- */
@@ -295,12 +351,16 @@ try { IMG = JSON.parse(localStorage.getItem(IKEY) || "{}") || {}; } catch (e) {}
 const IM = {};
 function resim(id) {
  if (id && id.startsWith("u:")) {
-  const u = id.slice(2); let im = IM[id];
+  const beyaz = id.endsWith("#beyaz"), u = id.slice(2).replace(/#beyaz$/, ""); let im = IM[id];
   if (im === "x") return null;
+  if (im instanceof HTMLCanvasElement) return im;
   if (im) return im.complete && im.naturalWidth ? im : null;
   if (!/^https:\/\//.test(u)) return null;
   im = new Image(); im.crossOrigin = "anonymous"; let vekil = false;
-  im.onload = () => ciz();
+  im.onload = () => {
+   if (beyaz) { const k = document.createElement("canvas"); k.width = im.naturalWidth; k.height = im.naturalHeight; const x = k.getContext("2d"); x.drawImage(im, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = "#fff"; x.fillRect(0, 0, k.width, k.height); IM[id] = k; }
+   ciz();
+  };
   im.onerror = () => { if (!vekil) { vekil = true; im.src = "https://wsrv.nl/?url=" + encodeURIComponent(u.replace(/^https:\/\//, "")) + "&w=400&output=png"; } else { IM[id] = "x"; ciz(); } };
   im.src = u; IM[id] = im; return null;
  }
@@ -308,7 +368,7 @@ function resim(id) {
  if (IM[id]) return IM[id].complete && IM[id].naturalWidth ? IM[id] : null;
  const im = new Image(); im.onload = () => ciz(); im.src = IMG[id]; IM[id] = im; return null;
 }
-function logoSrc(id) { if (!id) return ""; if (id.startsWith("u:")) { const u = id.slice(2); return /^https:\/\/[^"'()\s]+$/.test(u) ? u : ""; } return IMG[id] || ""; }
+function logoSrc(id) { if (!id) return ""; if (id.startsWith("u:")) { const u = id.slice(2).replace(/#beyaz$/, ""); return /^https:\/\/[^"'()\s]+$/.test(u) ? u : ""; } return IMG[id] || ""; }
 let kayitT;
 function kaydet() {
  clearTimeout(kayitT);
@@ -357,18 +417,22 @@ function sigdir(t, max, n, s, min, w, f) {
 }
 function yol(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function kutu(x, y, w, h, r, fill) { yol(x, y, w, h, r); c.fillStyle = fill; c.fill(); }
+const gen = (im) => im.naturalWidth || im.width, yuk = (im) => im.naturalHeight || im.height;
 function kapla(im, x, y, w, h, fy = 0.5) {
- const k = Math.max(w / im.naturalWidth, h / im.naturalHeight), iw = im.naturalWidth * k, ih = im.naturalHeight * k;
+ const k = Math.max(w / gen(im), h / yuk(im)), iw = gen(im) * k, ih = yuk(im) * k;
  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
  c.drawImage(im, x + (w - iw) / 2, y + (h - ih) * fy, iw, ih);
  c.restore();
 }
 function sigdirResim(im, cx, cy, s) {
- const k = Math.min(s / im.naturalWidth, s / im.naturalHeight), iw = im.naturalWidth * k, ih = im.naturalHeight * k;
+ const k = Math.min(s / gen(im), s / yuk(im)), iw = gen(im) * k, ih = yuk(im) * k;
  c.drawImage(im, cx - iw / 2, cy - ih / 2, iw, ih);
 }
 function arma(t, cx, cy, s) {
- t = t || {}; const im = resim(t.logo);
+ t = t || {}; let lid = t.logo || "";
+ if (lid.startsWith("u:") && S.marka.gercekLogo === false && LOGO_SET.has(lid.slice(2).replace(/#beyaz$/, ""))) lid = "";
+ if (!lid && t.ad) lid = takimBul(t.ad).logo;
+ const im = resim(lid);
  c.save();
  if (im) { c.shadowColor = "rgba(0,0,0,.35)"; c.shadowBlur = s * 0.08; c.shadowOffsetY = s * 0.03; sigdirResim(im, cx, cy, s); c.restore(); return; }
  const w = s * 0.82, h = s, r1 = t.r1 || "#444", r2 = t.r2 || "#fff";
@@ -827,8 +891,8 @@ function alanHTML([k, label, tip, ek]) {
    <label class="f" style="grid-column:1"><span>Takım adı</span><input id="${id}-ad" data-p="ad" list="takimlar" type="text" value="${esc(t.ad)}"></label>
    <label class="f" style="grid-column:2"><span>Kısaltma</span><input id="${id}-kisa" data-p="kisa" type="text" maxlength="4" value="${esc(t.kisa)}"></label>
    <div class="row"><span class="lbl">Renkler</span><input id="${id}-r1" data-p="r1" type="color" value="${esc(t.r1 || "#444444")}" aria-label="Ana renk"><input id="${id}-r2" data-p="r2" type="color" value="${esc(t.r2 || "#ffffff")}" aria-label="İkinci renk">
-    <span class="thumb" id="${id}-th" style="${logoSrc(t.logo) ? `background-image:url(${esc(logoSrc(t.logo))})` : ""}"></span>
-    <label class="btn file">Logo<input type="file" id="${id}-logo" data-p="logo" accept="image/*"></label>${t.logo ? `<button class="btn" type="button" data-sil="${k}">Kaldır</button>` : ""}</div>
+    <span class="thumb" id="${id}-th" style="${logoSrc(t.logo || takimBul(t.ad).logo) ? `background-image:url(${esc(logoSrc(t.logo || takimBul(t.ad).logo))})` : ""}"></span>
+    <label class="btn file">Logo<input type="file" id="${id}-logo" data-p="logo" accept="image/*"></label>${IMG[t.logo] ? `<button class="btn" type="button" data-sil="${k}">Kaldır</button>` : ""}</div>
   </fieldset>`;
  }
  if (tip === "area") return `<label class="f"><span>${esc(label)}</span><textarea id="${id}" data-k="${k}" rows="${k.endsWith("veri") || k === "veri" ? 9 : k === "bolge" ? 5 : 3}">${esc(v)}</textarea>${ek ? `<em>${esc(ek)}</em>` : ""}</label>`;
@@ -845,6 +909,7 @@ function formCiz() {
  for (const b of document.querySelectorAll("#fmt button")) b.setAttribute("aria-pressed", b.dataset.v === S.fmt);
  $("#tema").value = S.tema; $("#etiket").value = S.etiket;
  $("#m-ad").value = S.marka.ad; $("#m-kul").value = S.marka.kul; $("#m-alt").value = S.marka.alt; $("#m-renk").value = S.marka.renk;
+ $("#m-gercek").checked = S.marka.gercekLogo !== false;
  $("#m-logo-th").style.backgroundImage = IMG[S.marka.logo] ? `url(${IMG[S.marka.logo]})` : "";
  logolarCiz(); apiAlaniCiz();
  $("#hint").textContent = S.fmt === "9x16" ? "1080×1920 · Hikâye, Reels ve TikTok. İçerik, uygulama düğmelerinin kapatmadığı orta alanda durur." : S.fmt === "1x1" ? "1080×1080 · Kare gönderi." : "1080×1350 · Instagram akışında en çok yer kaplayan gönderi boyutu.";
@@ -928,6 +993,7 @@ $("#fmt").addEventListener("click", (e) => { const b = e.target.closest("button"
 for (const [id, k] of [["m-ad", "ad"], ["m-kul", "kul"], ["m-alt", "alt"], ["m-renk", "renk"]]) $("#" + id).addEventListener("input", (e) => { S.marka[k] = e.target.value; yenile(); });
 $("#m-logo").addEventListener("change", async (e) => { const f = e.target.files[0]; if (!f) return; const id = await yukle(f, 800, true); if (id) { S.marka.logo = id; yenile(true); } e.target.value = ""; });
 $("#m-logo-sil").addEventListener("click", () => { S.marka.logo = ""; yenile(true); });
+$("#m-gercek").addEventListener("change", (e) => { S.marka.gercekLogo = e.target.checked; yenile(true); });
 $("#ornek").addEventListener("click", () => {
  S.d[S.tpl] = JSON.parse(JSON.stringify(T[S.tpl].ornek));
  if (T[S.tpl].alan.some(([k]) => k.startsWith("m."))) S.mac = JSON.parse(JSON.stringify(MAC0));
