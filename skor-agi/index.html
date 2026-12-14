@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skor Ağı içerik editörü</title>
-<meta name="claude:search" content="Futbol ve spor sayfaları için Instagram ve TikTok gönderi editörü. Maç sonucu, maç günü, istatistik, transfer, son dakika, söz, maç takvimi, haftanın sonuçları, puan tablosu ve gol krallığı şablonlarını doldurup 4:5, 1:1 veya 9:16 PNG olarak indirirsin. Koyu yayın grafiği görünümünde, turnuvaya göre renk temaları ve hazır açıklama metni ile gelir. Sosyal medya şablon oluşturucu, maç kartı tasarımcısı.">
+<meta name="claude:search" content="Futbol ve spor sayfaları için Instagram ve TikTok gönderi editörü. Maç sonucu, maç günü, istatistik, transfer, son dakika, söz, maç takvimi, haftanın sonuçları, puan tablosu gol krallığı ve haftanın 11'i şablonlarını doldurup 4:5, 1:1 veya 9:16 PNG olarak indirirsin. Koyu yayın grafiği görünümünde, turnuvaya göre renk temaları ve hazır açıklama metni ile gelir. Sosyal medya şablon oluşturucu, maç kartı tasarımcısı.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,600;1,700;1,800;1,900&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
@@ -257,6 +257,11 @@ const T = {
  gol: { ad: "Gol krallığı", tema: "superlig", foto: "tam", minH: 1000,
   alan: [["baslik","Başlık","text",1],["alt","Alt başlık","text",1],["veri","Oyuncular","area","Her satır: Oyuncu | Takım | Gol"],["foto","Arka plan fotoğrafı","img"],["karart","Fotoğraf karartması","range"]],
   ornek: { baslik: "Gol krallığı", alt: "Süper Lig · 16. Hafta sonrası", veri: "K. Yılmaz | Galatasaray | 14\nA. Kaya | Fenerbahçe | 12\nM. Şahin | Trabzonspor | 11\nE. Demir | Beşiktaş | 9\nO. Çelik | Göztepe | 9\nB. Arslan | Samsunspor | 8\nT. Koç | Başakşehir | 7\nS. Aydın | Konyaspor | 7", foto: "", karart: 80 } },
+ onbir: { ad: "Haftanın 11'i", tema: "superlig", foto: "tam", minH: 1060,
+  alan: [["baslik","Başlık","text",1],["alt","Alt başlık","text",1],["dizilis","Diziliş","select",["4-3-3","4-4-2","4-2-3-1","4-1-4-1","4-3-1-2","3-5-2","3-4-3","5-3-2"]],["yildiz","Haftanın oyuncusu","text",1],
+   ["veri","Oyuncular","area","Her satır: Oyuncu | Takım | Puan. Sıra: kaleci, sonra savunmadan hücuma her hat soldan sağa."],["td","Teknik direktör","text","Ad | Takım (isteğe bağlı)"],["foto","Arka plan fotoğrafı","img"],["odak","Fotoğraf dikey konumu","range"],["karart","Fotoğraf karartması","range"]],
+  ornek: { baslik: "Haftanın 11'i", alt: "Süper Lig · 16. Hafta", dizilis: "4-3-3", yildiz: "K. Yılmaz", td: "Hakan Öztürk | Trabzonspor",
+   veri: "M. Güneş | Galatasaray | 8.4\nH. Kurt | Göztepe | 7.8\nB. Erdem | Galatasaray | 8.0\nC. Yıldız | Fenerbahçe | 8.1\nÖ. Taş | Trabzonspor | 7.9\nT. Koç | Başakşehir | 8.2\nS. Polat | Beşiktaş | 8.3\nE. Demir | Beşiktaş | 8.5\nA. Kaya | Fenerbahçe | 8.4\nK. Yılmaz | Galatasaray | 9.3\nM. Şahin | Trabzonspor | 8.6", foto: "", odak: 40, karart: 80 } },
 };
 const MAC0 = { ev: { ad: "Galatasaray", kisa: "GS", r1: "#a90432", r2: "#fdb912", logo: "" }, dep: { ad: "Fenerbahçe", kisa: "FB", r1: "#0b2a6f", r2: "#ffe100", logo: "" },
  es: "2", ds: "1", iy: "1-0", evGol: "K. Yılmaz 23'\nE. Demir 71' (P)", depGol: "A. Kaya 58'", tarih: "Cumartesi, 19 Aralık 2026", saat: "20:00", stad: "RAMS Park", kanal: "beIN SPORTS 1", hafta: "Süper Lig · 16. Hafta" };
@@ -673,7 +678,79 @@ const CIZ = {
    yaz(r[2], 950, y + u * 0.66, { s: u * 0.5, w: "800", al: "right" });
   });
  },
+ onbir(d, th, h) {
+  const sat = [1, ...String(d.dizilis || "4-3-3").split("-").map((x) => parseInt(x, 10) || 0).filter((x) => x > 0)];
+  const P = satir(d.veri).map(parca), td = parca(d.td || ""), tdH = td[0] ? 58 : 0;
+  yaz(up(d.baslik || "Haftanın 11'i"), 0, 92, { s: 108, w: "italic 900", max: 700 });
+  if (d.alt) yaz(up(d.alt), 2, 140, { s: 30, w: "700", f: "b", col: th.ac, ls: 3, max: 700 });
+  yaz(d.dizilis || "", 952, 92, { s: 64, w: "800", al: "right", col: MUT });
+  yaz("DİZİLİŞ", 952, 140, { s: 22, w: "700", f: "b", al: "right", col: MUT, ls: 3 });
+  // saha
+  const px = 0, py = 172, pw = 952, ph = h - py - tdH;
+  kutu(px, py, pw, ph, 24, "rgba(255,255,255,.05)");
+  c.save(); yol(px, py, pw, ph, 24); c.clip();
+  for (let k = 0; k < 10; k += 2) { c.fillStyle = "rgba(255,255,255,.028)"; c.fillRect(px, py + (ph / 10) * k, pw, ph / 10); }
+  const g = c.createRadialGradient(pw / 2, py + ph / 2, 0, pw / 2, py + ph / 2, ph * 0.7); g.addColorStop(0, hexA(th.ac, 0.1)); g.addColorStop(1, hexA(th.ac, 0)); c.fillStyle = g; c.fillRect(px, py, pw, ph);
+  c.restore();
+  c.save(); c.strokeStyle = "rgba(255,255,255,.2)"; c.lineWidth = 3;
+  const ix = px + 18, iy = py + 18, iw = pw - 36, ih = ph - 36;
+  c.strokeRect(ix, iy, iw, ih);
+  c.beginPath(); c.moveTo(ix, iy + ih / 2); c.lineTo(ix + iw, iy + ih / 2); c.stroke();
+  c.beginPath(); c.arc(px + pw / 2, iy + ih / 2, Math.min(iw, ih) * 0.12, 0, 7); c.stroke();
+  for (const ust of [true, false]) {
+   const bw = iw * 0.58, bd = ih * 0.15, gw = iw * 0.28, gd = ih * 0.055, bx = px + (pw - bw) / 2, gx = px + (pw - gw) / 2;
+   c.strokeRect(bx, ust ? iy : iy + ih - bd, bw, bd); c.strokeRect(gx, ust ? iy : iy + ih - gd, gw, gd);
+   c.beginPath(); c.arc(px + pw / 2, ust ? iy + bd : iy + ih - bd, iw * 0.09, ust ? 0.15 * Math.PI : 1.15 * Math.PI, ust ? 0.85 * Math.PI : 1.85 * Math.PI); c.stroke();
+  }
+  c.restore();
+  // oyuncular
+  const R = sat.length, yT = py + ph * 0.13, yB = py + ph * 0.83, s = Math.min(112, (ph / R) * 0.5);
+  const yildiz = norm(d.yildiz);
+  let i = 0;
+  sat.forEach((n, j) => {
+   const y = R > 1 ? yB - ((yB - yT) * j) / (R - 1) : yB, m = n <= 1 ? 0 : n === 2 ? 230 : n === 3 ? 110 : 34;
+   for (let k = 0; k < n; k++) {
+    const x = n === 1 ? pw / 2 : m + ((pw - 2 * m) * (k + 0.5)) / n, r = P[i++] || [];
+    forma(r, x, y, s, th, yildiz && norm(r[0]) === yildiz, Math.min(196, (pw - 2 * m) / Math.max(1, n) - 10));
+   }
+  });
+  if (td[0]) {
+   const ty = h - 14;
+   yaz("TEKNİK DİREKTÖR", 0, ty, { s: 22, w: "700", f: "b", col: MUT, ls: 2.5 });
+   const lw = olc("TEKNİK DİREKTÖR", "700", 22, "b", 2.5);
+   yaz(up(td[0]) + (td[1] ? "  ·  " + up(td[1]) : ""), lw + 16, ty, { s: 30, w: "800", max: 952 - lw - 16 });
+  }
+ },
 };
+function forma(r, x, y, s, th, yildiz, maxW) {
+ const [ad, takim, puan] = r, t = ad ? takimBul(takim || "") : { r1: "#3a3d45", r2: "#5a5e68" };
+ const w = s, hh = s * 0.95;
+ const yolu = () => {
+  const P = [[-0.16, -0.47], [-0.36, -0.42], [-0.54, -0.18], [-0.4, -0.04], [-0.3, -0.14], [-0.3, 0.48], [0.3, 0.48], [0.3, -0.14], [0.4, -0.04], [0.54, -0.18], [0.36, -0.42], [0.16, -0.47]];
+  c.beginPath(); P.forEach(([a, b], k) => (k ? c.lineTo(x + a * w, y + b * hh) : c.moveTo(x + a * w, y + b * hh)));
+  c.quadraticCurveTo(x, y - 0.3 * hh, x - 0.16 * w, y - 0.47 * hh); c.closePath();
+ };
+ c.save();
+ yolu(); c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = s * 0.16; c.shadowOffsetY = s * 0.06; c.fillStyle = t.r1; c.fill(); c.shadowColor = "transparent";
+ c.save(); yolu(); c.clip();
+ c.fillStyle = t.r2; c.fillRect(x - w, y - hh, w * 0.7, hh * 2); c.fillRect(x + w * 0.3, y - hh, w * 0.7, hh * 2);
+ const g = c.createLinearGradient(x - w / 2, y - hh / 2, x + w / 2, y + hh / 2); g.addColorStop(0, "rgba(255,255,255,.22)"); g.addColorStop(0.55, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(0,0,0,.28)");
+ c.fillStyle = g; c.fillRect(x - w, y - hh, w * 2, hh * 2); c.restore();
+ yolu(); c.lineWidth = yildiz ? 4 : 2; c.strokeStyle = yildiz ? th.ac : "rgba(255,255,255,.75)"; c.stroke();
+ c.restore();
+ if (!ad) return;
+ arma(t, x, y + hh * 0.1, s * 0.36);
+ if (puan) {
+  const br = s * 0.21, bx = x + w * 0.44, by = y - hh * 0.38;
+  c.beginPath(); c.arc(bx, by, br, 0, 7); c.fillStyle = yildiz ? "#fff" : th.ac; c.fill();
+  yaz(puan, bx, by + 1, { s: br * 1.05, w: "800", al: "center", bl: "middle", col: on(yildiz ? "#ffffff" : th.ac), max: br * 1.7 });
+ }
+ const ns = Math.max(22, s * 0.27); let fs = ns; while (olc(up(ad), "800", fs, "h") > maxW - 20 && fs > 14) fs -= 1;
+ const tw = olc(up(ad), "800", fs, "h") + 22, ly = y + hh * 0.56;
+ kutu(x - tw / 2, ly, tw, fs * 1.35, 8, yildiz ? th.ac : "rgba(0,0,0,.62)");
+ yaz(up(ad), x, ly + fs * 0.7, { s: fs, w: "800", al: "center", bl: "middle", col: yildiz ? on(th.ac) : "#fff" });
+ if (takim) yaz(up(takim), x, ly + fs * 1.35 + s * 0.22, { s: Math.max(16, s * 0.17), w: "600", f: "b", al: "center", col: MUT, max: maxW, ls: 1 });
+}
 function zonRenk(ad, th) {
  const a = norm(ad);
  if (/küme|düş|elen/.test(a)) return "#ff3b3b";
@@ -702,6 +779,14 @@ const ACIK = {
  sonuclar(d) { const L = satir(d.veri).map((l) => (l.startsWith("#") ? "\n" + l.replace(/^#+\s*/, "") : (() => { const [a, s, b] = parca(l); return `▪️ ${a} ${s} ${b}`; })())).join("\n"); return `✅ ${up(d.baslik || "Haftanın sonuçları")} | ${d.alt || ""}\n\n${L.trim()}\n\nHaftanın sürprizi hangisiydi? 👇\n\n${etiketler(["maçsonuçları"])}`; },
  tablo(d) { const r = satir(d.veri).map(parca).slice(0, 5).map((x, i) => `${i + 1}. ${x[0]} - ${x[6] || num(x[2]) * 3 + num(x[3])} puan`).join("\n"); return `📊 ${up(d.baslik || "Puan tablosu")} | ${d.alt || ""}\n\nZirvede durum:\n${r}\n\nŞampiyon kim olur? 🏆👇\n\n${etiketler(["puantablosu"])}`; },
  gol(d) { const r = satir(d.veri).map(parca).slice(0, 5).map((x, i) => `${i + 1}. ${x[0]} (${x[1]}) - ${x[2]} gol`).join("\n"); return `⚽ ${up(d.baslik || "Gol krallığı")} | ${d.alt || ""}\n\n${r}\n\nGol kralı kim olur? 👑👇\n\n${etiketler(["golkrallığı"])}`; },
+ onbir(d) {
+  const sat = [1, ...String(d.dizilis || "4-3-3").split("-").map((x) => parseInt(x, 10) || 0)], P = satir(d.veri).map(parca);
+  let i = 0; const gr = sat.map((n) => { const g = P.slice(i, i + n).map((x) => x[0]).filter(Boolean); i += n; return g; });
+  const ad = (j) => (j === 0 ? "🧤 Kaleci" : j === 1 ? "🛡️ Savunma" : j === sat.length - 1 ? "⚡ Hücum" : "⚙️ Orta saha");
+  const sat2 = gr.map((g, j) => (g.length ? `${ad(j)}: ${g.join(", ")}` : "")).filter(Boolean).join("\n");
+  const td = parca(d.td || "");
+  return `⭐ ${up(d.baslik || "Haftanın 11'i")} | ${d.alt || ""}\n\nDiziliş: ${d.dizilis}\n${sat2}\n${d.yildiz ? `\n🌟 Haftanın oyuncusu: ${d.yildiz}` : ""}${td[0] ? `\n📋 Teknik direktör: ${td[0]}${td[1] ? ` (${td[1]})` : ""}` : ""}\n\nSizin 11'inizde kim olurdu? 👇\n\n${etiketler(["haftanın11i"])}`;
+ },
 };
 const cap = $("#cap"); let capElle = false;
 function acikYaz(zorla) { if (capElle && !zorla) return; try { cap.value = ACIK[S.tpl](S.d[S.tpl]).replace(/\n{3,}/g, "\n\n"); } catch (e) { cap.value = ""; } if (zorla) capElle = false; }
