@@ -1,18 +1,18 @@
 # Skor Ağı içerik editörü
 
-An editor that makes Instagram and TikTok posts for a sports page. It is a single file, `index.html`, and runs in the browser with no setup.
+Spor sayfası için Instagram ve TikTok gönderileri hazırlayan editör. Tek dosyadır (`index.html`) ve kurulum gerektirmeden tarayıcıda çalışır.
 
-## Templates
-Match result · match stats · matchday · transfer · breaking news · quote · fixtures · results of the week · league table · top scorers
+## Şablonlar
+Maç sonucu · maç istatistikleri · maç günü · transfer · son dakika · söz · maç takvimi · haftanın sonuçları · puan tablosu · gol krallığı
 
-## Features
-- Sizes: 1080×1350 (4:5 post), 1080×1080 (square), 1080×1920 (Story / Reels / TikTok)
-- Colour themes: Süper Lig, Champions League, Europa League, Conference League, Premier League, La Liga, Serie A, Bundesliga, Ligue 1, national team, Turkish Cup, basketball
-- Ready-made colours and short names for 18 Süper Lig clubs and the big European clubs. A logo you upload once is reused in every template.
-- Background and player photos, adjustable focus and darkening
-- Brand: page name, username, footer text, brand colour, your own logo
-- Caption text built from the post's data, with hashtags (Copy button)
-- Undo (Ctrl+Z), reset to the sample, autosave in the browser
-- Export as PNG
+## Özellikler
+- Boyutlar: 1080×1350 (4:5 gönderi), 1080×1080 (kare), 1080×1920 (Hikâye / Reels / TikTok)
+- Renk temaları: Süper Lig, Şampiyonlar Ligi, Avrupa Ligi, Konferans Ligi, Premier Lig, La Liga, Serie A, Bundesliga, Ligue 1, A Milli Takım, Türkiye Kupası, Basketbol
+- 18 Süper Lig kulübü ve büyük Avrupa kulüpleri için hazır renkler ve kısaltmalar. Bir kez yüklenen logo bütün şablonlarda kullanılır.
+- Arka plan ve oyuncu fotoğrafı; fotoğrafın konumu ve karartması ayarlanabilir
+- Marka: sayfa adı, kullanıcı adı, alt bilgi, marka rengi, kendi logon
+- Gönderi verilerinden hazırlanan açıklama metni ve hashtag'ler (Kopyala düğmesi)
+- Geri al (Ctrl+Z), örneğe dön, tarayıcıda otomatik kayıt
+- PNG olarak dışa aktarma
 
-Team crests are drawn from team colours. Upload official logos only if you have the right to use them.
+Takım armaları takım renkleriyle çizilir. Resmî logoları yalnızca kullanma hakkın varsa yükle.
