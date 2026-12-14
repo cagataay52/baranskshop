@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skor Ağı içerik editörü</title>
-<meta name="claude:search" content="Futbol ve spor sayfaları için Instagram ve TikTok gönderi editörü. Maç sonucu, maç günü, istatistik, transfer, son dakika, söz, maç takvimi, haftanın sonuçları, puan tablosu gol krallığı ve haftanın 11'i şablonlarını doldurup 4:5, 1:1 veya 9:16 PNG olarak indirirsin. Koyu yayın grafiği görünümünde, turnuvaya göre renk temaları ve hazır açıklama metni ile gelir. Sosyal medya şablon oluşturucu, maç kartı tasarımcısı.">
+<meta name="claude:search" content="Futbol ve spor sayfaları için Instagram ve TikTok gönderi editörü; API-Football anahtarıyla puan tablosu, sonuçlar, fikstür, gol krallığı ve maç detaylarını otomatik çekebilir. Maç sonucu, maç günü, istatistik, transfer, son dakika, söz, maç takvimi, haftanın sonuçları, puan tablosu gol krallığı ve haftanın 11'i şablonlarını doldurup 4:5, 1:1 veya 9:16 PNG olarak indirirsin. Koyu yayın grafiği görünümünde, turnuvaya göre renk temaları ve hazır açıklama metni ile gelir. Sosyal medya şablon oluşturucu, maç kartı tasarımcısı.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,600;1,700;1,800;1,900&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
@@ -50,7 +50,7 @@ claude-header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10
 .f.h{grid-column:span 1}
 .f>span{font-size:14px;color:var(--mut);font-weight:600}
 .f em{font-style:normal;color:var(--mut);font-size:13px}
-input[type=text],input:not([type]),select,textarea{width:100%;min-height:44px;padding:9px 12px;border-radius:10px;border:1px solid var(--ln);background:var(--p2);font-size:16px}
+input[type=text],input[type=password],input:not([type]),select,textarea{width:100%;min-height:44px;padding:9px 12px;border-radius:10px;border:1px solid var(--ln);background:var(--p2);font-size:16px}
 textarea{resize:vertical;line-height:1.45;font-family:Barlow,Arial,sans-serif}
 input[type=color]{width:48px;height:44px;padding:3px;border-radius:10px;border:1px solid var(--ln);background:var(--p2);cursor:pointer;flex:none}
 input[type=range]{width:100%;accent-color:var(--ac);min-height:44px}
@@ -108,6 +108,18 @@ fieldset legend{padding:0 6px;font-weight:700;font-size:15px}
     <label class="f h"><span>Renk teması</span><select id="tema"></select></label>
     <label class="f h"><span>Sağ üst etiket</span><input id="etiket" type="text" placeholder="Süper Lig · 16. Hafta"></label>
    </div>
+  </div>
+
+  <div class="sec" id="api-sec">
+   <h2>Canlı veri <small>API-Football</small></h2>
+   <div class="grid">
+    <label class="f"><span>API anahtarı</span><input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="API-Football anahtarını yapıştır"></label>
+    <label class="f h"><span>Lig</span><select id="api-lig"></select></label>
+    <label class="f h"><span>Sezon (başladığı yıl)</span><input id="api-sezon" type="text" inputmode="numeric" maxlength="4"></label>
+    <div class="grid" id="api-is" style="grid-column:span 2"></div>
+    <div class="row"><button class="btn" id="api-kontrol" type="button">Anahtarı ve kotayı kontrol et</button></div>
+   </div>
+   <p class="note" id="api-durum" role="status" aria-live="polite">Anahtar yalnızca bu tarayıcıda saklanır; sayfaya ya da GitHub'a yazılmaz.</p>
   </div>
 
   <div class="sec">
@@ -205,7 +217,8 @@ function kisalt(ad) { const w = up(ad).replace(/[^\p{L}\p{N} ]/gu, "").split(" "
 function takimBul(ad) {
  let k = norm(ad); k = ALIAS[k] || k;
  const p = TAKIM.find((t) => norm(t[0]) === k);
- const logo = S.logos[norm(ad)] || (p && S.logos[norm(p[0])]) || "";
+ const vl = S.vlogo && (S.vlogo[norm(ad)] || (p && S.vlogo[norm(p[0])]));
+ const logo = S.logos[norm(ad)] || (p && S.logos[norm(p[0])]) || (vl ? "u:" + vl : "");
  if (p) return { ad: ad || p[0], kisa: p[1], r1: p[2], r2: p[3], logo };
  let h = 0; for (const ch of k) h = (h * 31 + ch.codePointAt(0)) % 360;
  return { ad, kisa: kisalt(ad), r1: hsl2hex(h, 55, 34), r2: hsl2hex((h + 40) % 360, 70, 62), logo };
@@ -266,24 +279,36 @@ const T = {
 const MAC0 = { ev: { ad: "Galatasaray", kisa: "GS", r1: "#a90432", r2: "#fdb912", logo: "" }, dep: { ad: "Fenerbahçe", kisa: "FB", r1: "#0b2a6f", r2: "#ffe100", logo: "" },
  es: "2", ds: "1", iy: "1-0", evGol: "K. Yılmaz 23'\nE. Demir 71' (P)", depGol: "A. Kaya 58'", tarih: "Cumartesi, 19 Aralık 2026", saat: "20:00", stad: "RAMS Park", kanal: "beIN SPORTS 1", hafta: "Süper Lig · 16. Hafta" };
 
+function buSezon() { const n = new Date(); return n.getMonth() >= 6 ? n.getFullYear() : n.getFullYear() - 1; }
 function varsayilan() {
  const d = {}; for (const k in T) d[k] = JSON.parse(JSON.stringify(T[k].ornek));
  return { tpl: "sonuc", fmt: "4x5", tema: "superlig", etiket: "Süper Lig · 16. Hafta",
-  marka: { ad: "Skor Ağı", kul: "@skoragi", alt: "#SkorAğı", renk: "#ff4d2e", logo: "" }, mac: JSON.parse(JSON.stringify(MAC0)), d, logos: {} };
+  marka: { ad: "Skor Ağı", kul: "@skoragi", alt: "#SkorAğı", renk: "#ff4d2e", logo: "" }, mac: JSON.parse(JSON.stringify(MAC0)), d, logos: {}, vlogo: {}, api: { lig: 203, sezon: buSezon() } };
 }
 
 /* ---------- durum ve kayıt ---------- */
 const KEY = "skoragi-editor-v1", IKEY = "skoragi-editor-img-v1";
 let S = varsayilan();
-try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.d) { const v = varsayilan(); S = { ...v, ...s, marka: { ...v.marka, ...s.marka }, mac: { ...v.mac, ...s.mac }, d: { ...v.d }, logos: s.logos || {} }; for (const k in T) S.d[k] = { ...v.d[k], ...(s.d[k] || {}) }; if (!T[S.tpl]) S.tpl = "sonuc"; if (!FMT[S.fmt]) S.fmt = "4x5"; } } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.d) { const v = varsayilan(); S = { ...v, ...s, marka: { ...v.marka, ...s.marka }, mac: { ...v.mac, ...s.mac }, d: { ...v.d }, logos: s.logos || {}, vlogo: s.vlogo || {}, api: { ...v.api, ...(s.api || {}) } }; for (const k in T) S.d[k] = { ...v.d[k], ...(s.d[k] || {}) }; if (!T[S.tpl]) S.tpl = "sonuc"; if (!FMT[S.fmt]) S.fmt = "4x5"; } } catch (e) {}
 let IMG = {};
 try { IMG = JSON.parse(localStorage.getItem(IKEY) || "{}") || {}; } catch (e) {}
 const IM = {};
 function resim(id) {
+ if (id && id.startsWith("u:")) {
+  const u = id.slice(2); let im = IM[id];
+  if (im === "x") return null;
+  if (im) return im.complete && im.naturalWidth ? im : null;
+  if (!/^https:\/\//.test(u)) return null;
+  im = new Image(); im.crossOrigin = "anonymous"; let vekil = false;
+  im.onload = () => ciz();
+  im.onerror = () => { if (!vekil) { vekil = true; im.src = "https://wsrv.nl/?url=" + encodeURIComponent(u.replace(/^https:\/\//, "")) + "&w=400&output=png"; } else { IM[id] = "x"; ciz(); } };
+  im.src = u; IM[id] = im; return null;
+ }
  if (!id || !IMG[id]) return null;
  if (IM[id]) return IM[id].complete && IM[id].naturalWidth ? IM[id] : null;
  const im = new Image(); im.onload = () => ciz(); im.src = IMG[id]; IM[id] = im; return null;
 }
+function logoSrc(id) { if (!id) return ""; if (id.startsWith("u:")) { const u = id.slice(2); return /^https:\/\/[^"'()\s]+$/.test(u) ? u : ""; } return IMG[id] || ""; }
 let kayitT;
 function kaydet() {
  clearTimeout(kayitT);
@@ -802,7 +827,7 @@ function alanHTML([k, label, tip, ek]) {
    <label class="f" style="grid-column:1"><span>Takım adı</span><input id="${id}-ad" data-p="ad" list="takimlar" type="text" value="${esc(t.ad)}"></label>
    <label class="f" style="grid-column:2"><span>Kısaltma</span><input id="${id}-kisa" data-p="kisa" type="text" maxlength="4" value="${esc(t.kisa)}"></label>
    <div class="row"><span class="lbl">Renkler</span><input id="${id}-r1" data-p="r1" type="color" value="${esc(t.r1 || "#444444")}" aria-label="Ana renk"><input id="${id}-r2" data-p="r2" type="color" value="${esc(t.r2 || "#ffffff")}" aria-label="İkinci renk">
-    <span class="thumb" id="${id}-th" style="${IMG[t.logo] ? `background-image:url(${IMG[t.logo]})` : ""}"></span>
+    <span class="thumb" id="${id}-th" style="${logoSrc(t.logo) ? `background-image:url(${esc(logoSrc(t.logo))})` : ""}"></span>
     <label class="btn file">Logo<input type="file" id="${id}-logo" data-p="logo" accept="image/*"></label>${t.logo ? `<button class="btn" type="button" data-sil="${k}">Kaldır</button>` : ""}</div>
   </fieldset>`;
  }
@@ -821,7 +846,7 @@ function formCiz() {
  $("#tema").value = S.tema; $("#etiket").value = S.etiket;
  $("#m-ad").value = S.marka.ad; $("#m-kul").value = S.marka.kul; $("#m-alt").value = S.marka.alt; $("#m-renk").value = S.marka.renk;
  $("#m-logo-th").style.backgroundImage = IMG[S.marka.logo] ? `url(${IMG[S.marka.logo]})` : "";
- logolarCiz();
+ logolarCiz(); apiAlaniCiz();
  $("#hint").textContent = S.fmt === "9x16" ? "1080×1920 · Hikâye, Reels ve TikTok. İçerik, uygulama düğmelerinin kapatmadığı orta alanda durur." : S.fmt === "1x1" ? "1080×1080 · Kare gönderi." : "1080×1350 · Instagram akışında en çok yer kaplayan gönderi boyutu.";
 }
 function logolarCiz() {
@@ -839,7 +864,7 @@ function takimAyarla(k, p, v) {
   const id = "f-" + k.replace(".", "-");
   const q = (x) => document.getElementById(id + "-" + x);
   if (q("kisa")) q("kisa").value = t.kisa; if (q("r1")) q("r1").value = t.r1; if (q("r2")) q("r2").value = t.r2;
-  const th = q("th"); if (th) th.style.backgroundImage = IMG[t.logo] ? `url(${IMG[t.logo]})` : "";
+  const th = q("th"); if (th) th.style.backgroundImage = logoSrc(t.logo) ? `url("${logoSrc(t.logo)}")` : "";
  }
  set(k, t);
 }
@@ -967,6 +992,210 @@ ${JSON.stringify(aciklamaVerisi(), null, 1)}`;
   if (e && e.code === "not_granted") b.hidden = true;
   toast(e && e.code === "rate_limited" ? "Çok sık istek; biraz sonra dene." : "Claude şu an yazamadı.");
  } finally { b.disabled = false; }
+});
+
+/* ---------- canlı veri: API-Football ---------- */
+const LIG = [[203, "Süper Lig", "superlig"], [204, "1. Lig", "superlig"], [206, "Türkiye Kupası", "kupa"], [2, "Şampiyonlar Ligi", "ucl"], [3, "Avrupa Ligi", "uel"], [848, "Konferans Ligi", "uecl"],
+ [39, "Premier Lig", "pl"], [140, "La Liga", "laliga"], [135, "Serie A", "seriea"], [78, "Bundesliga", "bundes"], [61, "Ligue 1", "ligue1"], [1, "Dünya Kupası", "milli"], [4, "Avrupa Şampiyonası", "milli"], [5, "UEFA Uluslar Ligi", "milli"]];
+const APIURL = "https://v3.football.api-sports.io/";
+const API_TR = { "istanbul basaksehir": "Başakşehir", "basaksehir": "Başakşehir", "caykur rizespor": "Rizespor", "bayern munchen": "Bayern Münih", "bayern munich": "Bayern Münih", "ac milan": "Milan", "inter milan": "Inter", "fc porto": "Porto", "psv eindhoven": "PSV", "olympiakos piraeus": "Olympiakos", "olympiacos": "Olympiakos", "paris saint germain": "Paris Saint-Germain", "turkey": "Türkiye", "turkiye": "Türkiye", "sporting lisbon": "Sporting CP", "atletico de madrid": "Atlético Madrid", "manchester utd": "Manchester United", "newcastle united": "Newcastle", "tottenham hotspur": "Tottenham", "borussia monchengladbach": "Borussia Mönchengladbach", "fenerbahce sk": "Fenerbahçe", "besiktas jk": "Beşiktaş", "galatasaray sk": "Galatasaray" };
+const kat = (x) => String(x ?? "").toLocaleLowerCase("tr-TR").replace(/[çğıöşü]/g, (m) => ({ ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" }[m])).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+function trAd(ad) {
+ const k = kat(ad); if (API_TR[k]) return API_TR[k];
+ const p = TAKIM.find((t) => kat(t[0]) === k) || TAKIM.find((t) => kat(t[0]).replace(/ /g, "") === k.replace(/ /g, ""));
+ return p ? p[0] : String(ad ?? "");
+}
+function takimAl(team) { const ad = trAd(team?.name); if (team?.logo && /^https:\/\//.test(team.logo)) S.vlogo[norm(ad)] = team.logo; return ad; }
+function takimNesne(ad) { const b = takimBul(ad); return { ad: b.ad, kisa: b.kisa, r1: b.r1, r2: b.r2, logo: b.logo }; }
+const TZ = "Europe/Istanbul";
+function tarihUzun(iso) { const p = Object.fromEntries(new Intl.DateTimeFormat("tr-TR", { timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" }).formatToParts(new Date(iso)).map((x) => [x.type, x.value])); return `${p.weekday}, ${p.day} ${p.month} ${p.year}`; }
+function gunBasligi(iso) { const p = Object.fromEntries(new Intl.DateTimeFormat("tr-TR", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" }).formatToParts(new Date(iso)).map((x) => [x.type, x.value])); return `${p.weekday} ${p.day} ${p.month}`; }
+function saatAl(iso) { return new Intl.DateTimeFormat("tr-TR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(new Date(iso)); }
+function turAdi(r) {
+ r = String(r || ""); let m;
+ if ((m = r.match(/Regular Season\s*-\s*(\d+)/i))) return `${m[1]}. Hafta`;
+ if ((m = r.match(/League Stage\s*-\s*(\d+)/i))) return `Lig aşaması ${m[1]}. maç`;
+ if ((m = r.match(/Group Stage\s*-\s*(\d+)/i))) return `Grup ${m[1]}. maç`;
+ const s = [[/Round of 32/i, "Son 32"], [/Round of 16/i, "Son 16"], [/Quarter-?finals?/i, "Çeyrek final"], [/Semi-?finals?/i, "Yarı final"], [/^Final$/i, "Final"], [/Knockout Round Play-?offs|Play-?offs/i, "Play-off"], [/1st Qualifying/i, "1. ön eleme"], [/2nd Qualifying/i, "2. ön eleme"], [/3rd Qualifying/i, "3. ön eleme"]];
+ for (const [re, t] of s) if (re.test(r)) return t;
+ return r;
+}
+function zonAdi(d) {
+ d = String(d || ""); if (!d) return "";
+ if (/Relegation/i.test(d)) return /play/i.test(d) ? "Düşme play-off" : "Küme düşme";
+ if (/Round of 16|1\/8/i.test(d)) return "Son 16";
+ if (/Champions League/i.test(d)) return /Qualif/i.test(d) ? "Şampiyonlar Ligi ön eleme" : /Play/i.test(d) && !/League phase/i.test(d) ? "Şampiyonlar Ligi play-off" : "Şampiyonlar Ligi";
+ if (/Europa League/i.test(d)) return /Qualif/i.test(d) ? "Avrupa Ligi ön eleme" : "Avrupa Ligi";
+ if (/Conference League/i.test(d)) return /Qualif/i.test(d) ? "Konferans Ligi ön eleme" : "Konferans Ligi";
+ if (/Play ?-?offs?|Knockout/i.test(d)) return "Play-off";
+ if (/Promotion/i.test(d)) return "Yükselme";
+ return d;
+}
+let apiKey = ""; try { apiKey = localStorage.getItem("skoragi-api-key") || ""; } catch (e) {}
+const apiOnb = new Map();
+function hataCevir(m) {
+ if (/season/i.test(m) && /plan|access/i.test(m)) return "Planın bu sezonu kapsamıyor. Ücretsiz planda güncel sezon kapalı olabilir. API'nin mesajı: " + m;
+ if (/token|key|not registered|invalid/i.test(m)) return "API anahtarı geçersiz görünüyor. API'nin mesajı: " + m;
+ if (/requests|limit|rate/i.test(m)) return "İstek hakkın dolmuş olabilir. API'nin mesajı: " + m;
+ return "API hatası: " + m;
+}
+async function api(yol, prm) {
+ const q = new URLSearchParams(prm || {}).toString(), url = APIURL + yol + (q ? "?" + q : "");
+ const h = apiOnb.get(url); if (h && Date.now() - h.t < 600000) return h.v;
+ if (!apiKey) throw new Error("Önce API anahtarını gir.");
+ let r; try { r = await fetch(url, { headers: { "x-apisports-key": apiKey } }); } catch (e) { throw new Error("API'ye bağlanılamadı. Claude içindeki sürüm dış sitelere bağlanamaz; canlı veri için editörü GitHub Pages adresinden aç."); }
+ const j = await r.json().catch(() => null);
+ if (!j) throw new Error("API yanıtı okunamadı (HTTP " + r.status + ").");
+ const er = j.errors && (Array.isArray(j.errors) ? j.errors.join(" ") : Object.values(j.errors).join(" "));
+ if (er) throw new Error(hataCevir(er));
+ const kalan = r.headers.get("x-ratelimit-requests-remaining");
+ if (kalan != null) apiKalan = kalan;
+ apiOnb.set(url, { t: Date.now(), v: j.response }); return j.response;
+}
+let apiKalan = null, macListesi = [], macTip = "", macSecili = "";
+function macSecenek(tip) {
+ return `<option value="">Maç seç…</option>` + macListesi.map((f, i) => `<option value="${i}"${String(i) === macSecili ? " selected" : ""}>${esc(gunBasligi(f.fixture.date))} · ${esc(trAd(f.teams.home.name))} ${tip === "son" ? esc(`${f.goals.home}-${f.goals.away}`) : "-"} ${esc(trAd(f.teams.away.name))}</option>`).join("");
+}
+const lig = () => { const l = LIG.find((x) => x[0] === +S.api.lig) || LIG[0]; return { id: l[0], ad: l[1], tema: l[2] }; };
+const sezon = () => parseInt(S.api.sezon, 10) || buSezon();
+const bitti = (f) => ["FT", "AET", "PEN", "AWD", "WO"].includes(f.fixture?.status?.short);
+function durum(m, hata) { const e = $("#api-durum"); e.textContent = m + (apiKalan != null && !hata ? `  ·  Bugün kalan istek: ${apiKalan}` : ""); e.style.color = hata ? "#ff8a7a" : ""; }
+function temaLig(alt) { const l = lig(); S.tema = l.tema; S.etiket = alt || l.ad; }
+function sonTur(list, enYeni) {
+ const s = [...list].sort((a, b) => (enYeni ? b.fixture.timestamp - a.fixture.timestamp : a.fixture.timestamp - b.fixture.timestamp));
+ const tur = s[0]?.league?.round; return { tur, maclar: s.filter((f) => f.league.round === tur).sort((a, b) => a.fixture.timestamp - b.fixture.timestamp) };
+}
+function gunlere(maclar, satirF) {
+ const gunler = [...new Set(maclar.map((f) => gunBasligi(f.fixture.date)))], cok = gunler.length > 1, out = []; let g0 = "";
+ for (const f of maclar) { const g = gunBasligi(f.fixture.date); if (cok && g !== g0) { out.push("# " + g); g0 = g; } out.push(satirF(f)); }
+ return out.join("\n");
+}
+const IST = [["Ball Possession", "Topa sahip olma"], ["expected_goals", "Beklenen gol (xG)"], ["Total Shots", "Şut"], ["Shots on Goal", "İsabetli şut"], ["Corner Kicks", "Korner"], ["Passes %", "Pas isabeti"], ["Fouls", "Faul"], ["Offsides", "Ofsayt"], ["Goalkeeper Saves", "Kurtarış"], ["Yellow Cards", "Sarı kart"], ["Red Cards", "Kırmızı kart"]];
+function macYaz(f, det) {
+ const l = lig(), ev = takimAl(f.teams.home), dep = takimAl(f.teams.away);
+ S.mac.ev = takimNesne(ev); S.mac.dep = takimNesne(dep);
+ S.mac.es = f.goals?.home ?? ""; S.mac.ds = f.goals?.away ?? "";
+ const ht = f.score?.halftime; S.mac.iy = ht && ht.home != null ? `${ht.home}-${ht.away}` : "";
+ S.mac.tarih = tarihUzun(f.fixture.date); S.mac.saat = saatAl(f.fixture.date); S.mac.stad = f.fixture.venue?.name || ""; S.mac.kanal = "";
+ S.mac.hafta = `${l.ad} · ${turAdi(f.league.round)}`; temaLig(S.mac.hafta);
+ if (!det) return "";
+ const goller = (det.events || []).filter((e) => e.type === "Goal" && e.detail !== "Missed Penalty" && !/shootout/i.test(e.comments || ""));
+ const dagit = (cevir) => { const a = [], b = []; for (const e of goller) { const og = e.detail === "Own Goal"; let evMi = e.team?.id === f.teams.home.id; if (og && cevir) evMi = !evMi; const dk = `${e.time?.elapsed ?? ""}${e.time?.extra ? "+" + e.time.extra : ""}'`; (evMi ? a : b).push(`${e.player?.name || "?"} ${dk}${e.detail === "Penalty" ? " (P)" : og ? " (KK)" : ""}`); } return [a, b]; };
+ let [a, b] = dagit(false);
+ if (a.length !== +S.mac.es || b.length !== +S.mac.ds) { const [a2, b2] = dagit(true); if (a2.length === +S.mac.es && b2.length === +S.mac.ds) [a, b] = [a2, b2]; }
+ S.mac.evGol = a.join("\n"); S.mac.depGol = b.join("\n");
+ let st = det.statistics || [], not = "";
+ if (st.length === 2) {
+  if (st[0].team?.id !== f.teams.home.id) st = [st[1], st[0]];
+  const v = (i, tp) => { const x = (st[i].statistics || []).find((q) => q.type === tp); return x ? x.value : null; };
+  const yz = (x) => (typeof x === "string" && x.endsWith("%") ? "%" + x.slice(0, -1) : x ?? 0);
+  S.d.istat.veri = IST.map(([tp, ad]) => { const a1 = v(0, tp), b1 = v(1, tp); if (a1 == null && b1 == null) return null; if (tp === "Red Cards" && !num(a1) && !num(b1)) return null; return `${ad} | ${yz(a1)} | ${yz(b1)}`; }).filter(Boolean).slice(0, 10).join("\n");
+ } else not = " İstatistikler henüz yok.";
+ const goals = (det.players || []).flatMap((t) => t.players || []).map((p) => ({ ad: p.player?.name, puan: parseFloat(p.statistics?.[0]?.games?.rating) || 0 })).sort((x, y) => y.puan - x.puan);
+ if (goals[0]?.puan) S.d.sonuc.motm = goals[0].ad;
+ return not;
+}
+const ISLER = {
+ async tablo() {
+  const r = await api("standings", { league: lig().id, season: sezon() });
+  const st = r?.[0]?.league?.standings; if (!st || !st.length || !st[0].length) throw new Error("Bu lig ve sezon için puan tablosu bulunamadı.");
+  const rows = st[0], d = S.d.tablo, l = lig();
+  d.veri = rows.map((t) => { const gd = t.goalsDiff ?? 0; return `${takimAl(t.team)} | ${t.all.played} | ${t.all.win} | ${t.all.draw} | ${t.all.lose} | ${gd > 0 ? "+" + gd : gd} | ${t.points}`; }).join("\n");
+  const z = []; for (const t of rows) { const ad = zonAdi(t.description); if (!ad) continue; const son = z[z.length - 1]; if (son && son.ad === ad && son.b === t.rank - 1) son.b = t.rank; else z.push({ a: t.rank, b: t.rank, ad }); }
+  d.bolge = z.map((q) => `${q.a === q.b ? q.a : q.a + "-" + q.b} | ${q.ad}`).join("\n");
+  const oyn = Math.max(0, ...rows.map((t) => t.all.played || 0));
+  d.alt = oyn ? `${oyn}. Hafta sonrası` : ""; d.aralik = rows.length > 20 ? "1-18" : `1-${rows.length}`;
+  temaLig(l.ad);
+  return rows.length > 20 ? `${rows.length} takım var; ilk 18 gösteriliyor. Devamı için "Gösterilecek sıralar"ı 19-${rows.length} yap.` : `${rows.length} takımlık tablo geldi.`;
+ },
+ async sonuclar() {
+  const r = (await api("fixtures", { league: lig().id, season: sezon(), last: 40 })).filter(bitti);
+  if (!r.length) throw new Error("Oynanmış maç bulunamadı.");
+  const { tur, maclar } = sonTur(r, true), d = S.d.sonuclar;
+  d.veri = gunlere(maclar, (f) => `${takimAl(f.teams.home)} | ${f.goals.home}-${f.goals.away} | ${takimAl(f.teams.away)}`);
+  d.alt = `${lig().ad} · ${turAdi(tur)}`; temaLig(d.alt);
+  return `${maclar.length} maç geldi (${turAdi(tur)}).`;
+ },
+ async takvim() {
+  const r = await api("fixtures", { league: lig().id, season: sezon(), next: 40 });
+  if (!r.length) throw new Error("Yaklaşan maç bulunamadı.");
+  const { tur, maclar } = sonTur(r, false), d = S.d.takvim;
+  d.veri = gunlere(maclar, (f) => `${f.fixture.status?.short === "TBD" ? "—" : saatAl(f.fixture.date)} | ${takimAl(f.teams.home)} | ${takimAl(f.teams.away)}`);
+  d.alt = `${lig().ad} · ${turAdi(tur)}`; temaLig(d.alt);
+  return `${maclar.length} maç geldi (${turAdi(tur)}). Yayın kanallarını elle ekleyebilirsin: satır sonuna | kanal.`;
+ },
+ async gol() {
+  const r = await api("players/topscorers", { league: lig().id, season: sezon() });
+  if (!r.length) throw new Error("Gol krallığı verisi yok.");
+  const d = S.d.gol;
+  d.veri = r.slice(0, 10).map((p) => { const s0 = p.statistics?.[0] || {}; return `${p.player?.name} | ${takimAl(s0.team)} | ${s0.goals?.total ?? 0}`; }).join("\n");
+  d.alt = `${lig().ad} · ${sezon()}-${String(sezon() + 1).slice(2)}`; temaLig(lig().ad);
+  return `${Math.min(10, r.length)} oyuncu geldi.`;
+ },
+ async onbir() {
+  const r = (await api("fixtures", { league: lig().id, season: sezon(), last: 40 })).filter(bitti);
+  if (!r.length) throw new Error("Oynanmış maç bulunamadı.");
+  const { tur, maclar } = sonTur(r, true), ids = maclar.map((f) => f.fixture.id).slice(0, 20);
+  const oy = [], topla = (takimlar) => { for (const t of takimlar || []) { const ta = takimAl(t.team); for (const p of t.players || []) { const g = p.statistics?.[0]?.games; const pu = parseFloat(g?.rating); if (!pu || (g.minutes || 0) < 45) continue; oy.push({ ad: p.player?.name, takim: ta, poz: g.position, puan: pu }); } } };
+  const det = await api("fixtures", { ids: ids.join("-") });
+  for (const f of det) topla(f.players);
+  if (!oy.length) for (const id of ids.slice(0, 12)) topla(await api("fixtures/players", { fixture: id }));
+  if (!oy.length) throw new Error("Bu hafta için oyuncu puanı yok. Planın oyuncu istatistiklerini kapsamıyor olabilir.");
+  oy.sort((a, b) => b.puan - a.puan);
+  const kul = new Set(), al = (poz, n) => { const x = oy.filter((o) => o.poz === poz && !kul.has(o)).slice(0, n); x.forEach((o) => kul.add(o)); return x; };
+  const hat = [al("G", 1), al("D", 4), al("M", 3), al("F", 3)], ist = [1, 4, 3, 3];
+  hat.forEach((h, i) => { while (h.length < ist[i]) { const o = oy.find((q) => !kul.has(q) && q.poz !== "G"); if (!o) break; kul.add(o); h.push(o); } });
+  const d = S.d.onbir;
+  d.dizilis = "4-3-3"; d.veri = hat.flat().map((o) => `${o.ad} | ${o.takim} | ${o.puan.toFixed(1)}`).join("\n");
+  d.yildiz = hat.flat().reduce((a, b) => (b.puan > a.puan ? b : a), { puan: 0 }).ad || ""; d.td = "";
+  d.alt = `${lig().ad} · ${turAdi(tur)}`; temaLig(d.alt);
+  return `${turAdi(tur)}: ${maclar.length} maçtaki ${oy.length} oyuncunun puanına göre 4-3-3 kuruldu.`;
+ },
+ async maclar(tip) {
+  const r = await api("fixtures", tip === "son" ? { league: lig().id, season: sezon(), last: 20 } : { league: lig().id, season: sezon(), next: 20 });
+  macListesi = (tip === "son" ? r.filter(bitti) : r).sort((a, b) => (tip === "son" ? b.fixture.timestamp - a.fixture.timestamp : a.fixture.timestamp - b.fixture.timestamp));
+  if (!macListesi.length) throw new Error("Maç bulunamadı.");
+  macTip = tip; macSecili = "";
+  const sel = $("#a-mac"); sel.innerHTML = macSecenek(tip); $("#a-secim").hidden = false; sel.focus();
+  return `${macListesi.length} maç listelendi; birini seç.`;
+ },
+ async mac(i) {
+  const f = macListesi[i]; if (!f) return "";
+  if (S.tpl === "macgunu") { macYaz(f, null); return "Maç bilgileri dolduruldu. Yayın kanalını elle yaz."; }
+  const det = (await api("fixtures", { id: f.fixture.id }))[0] || f;
+  const not = macYaz(det, det);
+  return "Skor, goller" + (not ? " dolduruldu." + not : " ve istatistikler dolduruldu.");
+ },
+};
+function apiAlaniCiz() {
+ const b = (is, t) => `<div class="row"><button class="btn" type="button" data-is="${is}">${t}</button></div>`;
+ const sec = (tip) => `<div class="row"><button class="btn" type="button" data-is="maclar" data-tip="${tip}">${tip === "son" ? "Son maçları listele" : "Yaklaşan maçları listele"}</button></div><label class="f" id="a-secim" hidden><span>Maç</span><select id="a-mac"></select></label>`;
+ const h = { tablo: b("tablo", "Puan tablosunu çek"), sonuclar: b("sonuclar", "Son haftanın sonuçlarını çek"), takvim: b("takvim", "Sıradaki haftanın programını çek"), gol: b("gol", "Gol krallığını çek"), onbir: b("onbir", "Son haftanın 11'ini oluştur"), sonuc: sec("son"), istat: sec("son"), macgunu: sec("gelecek") }[S.tpl];
+ $("#api-is").innerHTML = h || `<p class="note" style="margin:0;grid-column:span 2">Bu şablon için otomatik veri yok; elle doldur.</p>`;
+ const tip = { sonuc: "son", istat: "son", macgunu: "gelecek" }[S.tpl];
+ if (tip && tip === macTip && macListesi.length) { $("#a-mac").innerHTML = macSecenek(tip); $("#a-secim").hidden = false; }
+}
+async function isCalistir(is, arg, btn) {
+ if (btn) btn.disabled = true; durum("Veri çekiliyor…");
+ try { const m = await ISLER[is](arg); yenile(is !== "maclar"); if (is !== "maclar") acikYaz(true); durum(m || "Tamam."); }
+ catch (e) { durum(e.message || String(e), true); }
+ finally { if (btn) btn.disabled = false; }
+}
+$("#api-sec").addEventListener("click", (e) => { const b = e.target.closest("[data-is]"); if (b) isCalistir(b.dataset.is, b.dataset.tip, b); });
+$("#api-sec").addEventListener("change", (e) => { if (e.target.id === "a-mac" && e.target.value !== "") { macSecili = e.target.value; isCalistir("mac", +e.target.value, null); } });
+if (window.claude && typeof window.claude.use === "function") {
+ $("#api-sec .grid").hidden = true;
+ durum("Claude içindeki sürüm güvenlik gereği dış sitelere bağlanamaz. Canlı veri için editörü GitHub Pages adresinden aç; orada anahtarını girip tablo, sonuç, takvim, gol krallığı ve haftanın 11'ini tek tuşla çekebilirsin.");
+}
+$("#api-lig").innerHTML = LIG.map(([id, ad]) => `<option value="${id}">${esc(ad)}</option>`).join("");
+$("#api-lig").value = S.api.lig; $("#api-sezon").value = S.api.sezon; $("#api-key").value = apiKey;
+$("#api-lig").addEventListener("change", (e) => { S.api.lig = +e.target.value; macListesi = []; macTip = ""; apiAlaniCiz(); kaydet(); });
+$("#api-sezon").addEventListener("input", (e) => { S.api.sezon = parseInt(e.target.value, 10) || ""; kaydet(); });
+$("#api-key").addEventListener("input", (e) => { apiKey = e.target.value.trim(); apiOnb.clear(); try { localStorage.setItem("skoragi-api-key", apiKey); } catch (er) {} });
+$("#api-kontrol").addEventListener("click", async (e) => {
+ const b = e.currentTarget; b.disabled = true; durum("Kontrol ediliyor…");
+ try { apiOnb.delete(APIURL + "status"); const r = await api("status"); const q = r?.requests || {}, pl = r?.subscription?.plan || "?"; apiKalan = q.limit_day != null ? q.limit_day - (q.current || 0) : apiKalan; durum(`Anahtar çalışıyor. Plan: ${pl} · Bugün ${q.current ?? "?"}/${q.limit_day ?? "?"} istek kullanıldı.`); }
+ catch (er) { durum(er.message, true); } finally { b.disabled = false; }
 });
 
 /* ---------- başlat ---------- */

@@ -15,4 +15,16 @@ Maç sonucu · maç istatistikleri · maç günü · transfer · son dakika · s
 - Geri al (Ctrl+Z), örneğe dön, tarayıcıda otomatik kayıt
 - PNG olarak dışa aktarma
 
+## Canlı veri (API-Football)
+Editörü normal bir tarayıcıda (GitHub Pages) açıp "Canlı veri" bölümüne API-Football anahtarını gir. Anahtar yalnızca o tarayıcıda saklanır.
+- Puan tablosu: Avrupa ve küme düşme bölgeleriyle birlikte
+- Son haftanın sonuçları, sıradaki haftanın programı (İstanbul saatiyle)
+- Gol krallığı
+- Maç sonucu ve istatistikler: listeden maçı seç; skor, ilk yarı, goller (penaltı ve kendi kalesine dahil), istatistikler ve maçın oyuncusu dolar
+- Maç günü: tarih, saat ve stadyum dolar (yayın kanalını elle yaz)
+- Haftanın 11'i: son haftanın oyuncu puanlarından 4-3-3 kurulur
+- Takım logoları API'den gelir ve bütün şablonlarda kullanılır
+
+Ücretsiz plan güncel sezonu kapsamayabilir; öyleyse API'nin mesajı editörde aynen gösterilir. Claude içindeki sürüm dış sitelere bağlanamadığı için canlı veri orada çalışmaz.
+
 Takım armaları takım renkleriyle çizilir. Resmî logoları yalnızca kullanma hakkın varsa yükle.
