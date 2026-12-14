@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonservis — futbol menajerliği</title>
+<meta name="claude:search" content="Bonservis, tarayıcıda oynanan bir futbol menajerliği oyunu. Kendi menajerlik şirketini kurup Süper Lig ve Avrupa'nın beş büyük liginde gerçek kulüplerdeki oyuncuları scout ekibinle bulur, temsil sözleşmesi imzalar, transfer dönemlerinde kulüplerle pazarlık edersin. Spor gazetesi havasında, siyah üst bant ve kırmızı vurgulu, yoğun tablolu bir menajer masası görünümünde.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="giris" class="giris" hidden></div>
+<div id="app" hidden>
+  <header class="bant">
+    <a class="logo" href="#masa">Bonservis</a>
+    <div class="bant-orta" id="bantOrta"></div>
+    <button class="oynat" id="oynat" type="button">Haftayı oynat <span aria-hidden="true">›</span></button>
+  </header>
+  <nav class="nav" id="nav"></nav>
+  <main id="ana" tabindex="-1"></main>
+</div>
+<div class="perde" id="perde" hidden></div>
+<aside class="cekmece" id="cekmece" hidden aria-modal="true" role="dialog"></aside>
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true"><div class="modal-ic" id="modalIc"></div></div>
+<div class="tost" id="tost" role="status" aria-live="polite"></div>
+
+<script src="js/temel.js"></script>
+<script src="js/veri/tr.js"></script>
+<script src="js/veri/en.js"></script>
+<script src="js/veri/es.js"></script>
+<script src="js/veri/it.js"></script>
+<script src="js/veri/de.js"></script>
+<script src="js/veri/fr.js"></script>
+<script src="js/motor.js"></script>
+<script src="js/arayuz.js"></script>
+</body>
+</html>

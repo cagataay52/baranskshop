@@ -4,6 +4,12 @@ Tarayıcıda çalışan, 81 ilin gerçek haritası üzerinde geçen bir siyaset 
 gerçek tabloyla başlar: gerçek partiler, genel başkanlar, Meclis sandalyeleri, belediyeler ve anketler.
 Kurulum ve derleme gerekmez: `index.html` dosyasını açmanız yeterli (GitHub Pages ile de yayınlanabilir).
 
+## Ayrıca: Bonservis (futbol menajerliği)
+
+`menajer/` klasöründe ayrı bir oyun var: kendi menajerlik şirketini kurup Süper Lig ve Avrupa'nın beş büyük
+liginde gerçek oyuncuları scout ekibinle bulduğun, temsil ettiğin ve transfer dönemlerinde kulüplerle pazarlık
+ettiğin bir menajerlik oyunu. Ayrıntılar için `menajer/README.md`.
+
 ## Amaç: yol haritası
 
 Oyunun amacı dört aşamalı bir yol haritasıdır:
