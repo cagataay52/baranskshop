@@ -17,7 +17,8 @@ Spor sayfası için Instagram ve TikTok gönderileri hazırlayan editör. Tek do
 - **Taslaklar:** yarım kalan gönderiyi adıyla kaydet, sonra aç ya da sil (bu tarayıcıda saklanır).
 - **Fotoğraf arka planı silme (deneysel):** fotoğraf alanındaki "Arka planı sil" düğmesi, oyuncuyu tarayıcının içinde arka plandan ayırır. İlk kullanımda yaklaşık 40 MB model indirilir. [@imgly/background-removal](https://github.com/imgly/background-removal-js) kütüphanesini kullanır; bu kütüphane AGPL lisanslıdır, ticari kullanımda lisans koşullarına bak. Claude içindeki sürümde çalışmaz.
 - Renk temaları: Süper Lig, Şampiyonlar Ligi, Avrupa Ligi, Konferans Ligi, Premier Lig, La Liga, Serie A, Bundesliga, Ligue 1, A Milli Takım, Türkiye Kupası, Basketbol
-- 18 Süper Lig kulübü, büyük Avrupa kulüpleri ve A Milli Takım (toplam 46) için gerçek logolar: tarayıcı Wikipedia'dan yükler, Marka bölümünden kapatılabilir. Logo yüklenemezse takım renkleriyle arma çizilir.
+- Gerçek logolar (toplam 77): 2026-27 Süper Lig'in 18 kulübü, 1. Lig'in 20 kulübü, bilinen 2. Lig kulüpleri (Adana Demirspor, Ankaragücü, Eskişehirspor, Altay vb.), büyük Avrupa kulüpleri ve A Milli Takım. Tarayıcı Wikipedia'dan yükler, Marka bölümünden kapatılabilir. Logo yüklenemezse takım renkleriyle arma çizilir.
+- Takım adı Türkçe karakter olmadan ya da "FK, SK" gibi eklerle yazılsa da tanınır: "Corum FK", "Amed SK", "BB Erzurumspor", "Keciorengucu" doğru logoyu bulur.
 - Kendi yüklediğin logo her zaman önce gelir ve bütün şablonlarda kullanılır.
 - Arka plan ve oyuncu fotoğrafı; fotoğrafın konumu ve karartması ayarlanabilir
 - Marka: sayfa adı, kullanıcı adı, alt bilgi, marka rengi, kendi logon

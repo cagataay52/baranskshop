@@ -186,7 +186,7 @@ fieldset legend{padding:0 6px;font-weight:700;font-size:15px}
     <label class="f h"><span>Alt bilgi (sağ alt)</span><input id="m-alt" type="text"></label>
     <div class="f h"><span>Marka rengi</span><input id="m-renk" type="color"></div>
     <div class="row"><span class="thumb" id="m-logo-th"></span><label class="btn file">Logo yükle<input type="file" id="m-logo" accept="image/*"></label><button class="btn" id="m-logo-sil">Yazı logosuna dön</button></div>
-    <label class="row chk"><input type="checkbox" id="m-gercek"> Gerçek kulüp logolarını kullan (46 kulüp, Wikipedia'dan yüklenir)</label>
+    <label class="row chk"><input type="checkbox" id="m-gercek"> Gerçek kulüp logolarını kullan (77 kulüp, Wikipedia'dan yüklenir)</label>
    </div>
   </div>
 
@@ -239,6 +239,18 @@ const TAKIM = [
  ["Porto","POR","#003893","#ffffff"],["Sporting CP","SCP","#008057","#ffffff"],["Ajax","AJA","#d2122e","#ffffff"],
  ["PSV","PSV","#ed1c24","#ffffff"],["Olympiakos","OLY","#e30613","#ffffff"],["Celtic","CEL","#018749","#ffffff"],
  ["Türkiye","TÜR","#e30a17","#ffffff"],["Anadolu Efes","EFS","#0a2d6e","#e2001a"],
+ // 2026-27 Süper Lig'e çıkanlar
+ ["Erzurumspor","ERZ","#0a3d91","#ffffff"],["Amedspor","AMD","#0a8f3c","#e30613"],["Çorum FK","ÇOR","#d7141a","#151515"],
+ // 1. Lig ve bilinen 2. Lig kulüpleri
+ ["Bandırmaspor","BAN","#d71920","#0b2a5c"],["Batman Petrolspor","BAT","#d71920","#ffffff"],["Bodrum FK","BOD","#00843d","#ffffff"],
+ ["Boluspor","BOL","#d71920","#ffffff"],["Bursaspor","BUR","#00843d","#ffffff"],["Esenler Erokspor","ERO","#f6d000","#00843d"],
+ ["Iğdır FK","IĞD","#00843d","#ffffff"],["İstanbulspor","İST","#f6d000","#151515"],["Keçiörengücü","KEÇ","#5b2a86","#ffffff"],
+ ["Manisa FK","MAN","#151515","#ffffff"],["Mardin 1969","MAR","#c8102e","#f6d000"],["Muğlaspor","MUĞ","#00843d","#ffffff"],["Pendikspor","PEN","#d71920","#ffffff"],
+ ["Sarıyer","SAR","#0b2a5c","#ffffff"],["Sivasspor","SİV","#d71920","#ffffff"],["Ümraniyespor","ÜMR","#d71920","#ffffff"],
+ ["Vanspor","VAN","#d71920","#151515"],["Adana Demirspor","ADS","#0b2a6f","#5bb8ea"],["Hatayspor","HAT","#7b1c2e","#ffffff"],
+ ["Sakaryaspor","SAK","#00843d","#151515"],["Serikspor","SER","#00843d","#ffffff"],["Ankaragücü","ANK","#f6d000","#0b2a6f"],
+ ["Adanaspor","ADN","#f39200","#ffffff"],["Şanlıurfaspor","URF","#00843d","#f6d000"],["Eskişehirspor","ES","#e30613","#151515"],
+ ["Altay","ALT","#151515","#ffffff"],["Giresunspor","GRS","#00843d","#ffffff"],["Denizlispor","DEN","#00843d","#151515"],
 ];
 /* Kulüp armaları: Wikipedia'daki dosyalar; tarayıcı doğrudan oradan yükler. */
 const LOGO_URL = {
@@ -287,12 +299,48 @@ const LOGO_URL = {
  "PSV": "https://thumb.wikimedia.org/wikipedia/en/thumb/0/05/PSV_Eindhoven.svg/960px-PSV_Eindhoven.svg.png",
  "Olympiakos": "https://thumb.wikimedia.org/wikipedia/en/thumb/a/a2/Olympiacos_FC_crest.svg/960px-Olympiacos_FC_crest.svg.png",
  "Celtic": "https://thumb.wikimedia.org/wikipedia/en/thumb/7/71/Celtic_FC_crest.svg/960px-Celtic_FC_crest.svg.png",
- "Türkiye": "https://thumb.wikimedia.org/wikipedia/en/thumb/7/70/Turkish_Football_Federation_crest.svg/960px-Turkish_Football_Federation_crest.svg.png"
+ "Türkiye": "https://thumb.wikimedia.org/wikipedia/en/thumb/7/70/Turkish_Football_Federation_crest.svg/960px-Turkish_Football_Federation_crest.svg.png",
+ "Erzurumspor": "https://thumb.wikimedia.org/wikipedia/en/thumb/6/6e/Erzurumspor_F.K._logo.svg/960px-Erzurumspor_F.K._logo.svg.png",
+ "Amedspor": "https://thumb.wikimedia.org/wikipedia/en/thumb/7/73/Amed_S.F.K._logo.svg/960px-Amed_S.F.K._logo.svg.png",
+ "Çorum FK": "https://thumb.wikimedia.org/wikipedia/en/thumb/a/ab/%C3%87orum_F.K._crest.svg/960px-%C3%87orum_F.K._crest.svg.png",
+ "Bandırmaspor": "https://thumb.wikimedia.org/wikipedia/en/thumb/e/e3/Band%C4%B1rmaspor_logo.svg/960px-Band%C4%B1rmaspor_logo.svg.png",
+ "Batman Petrolspor": "https://upload.wikimedia.org/wikipedia/tr/c/c9/Batman_Petrolspor_2023.png",
+ "Bodrum FK": "https://thumb.wikimedia.org/wikipedia/en/thumb/c/c1/Bodrum_FK_crest.svg/960px-Bodrum_FK_crest.svg.png",
+ "Boluspor": "https://thumb.wikimedia.org/wikipedia/en/thumb/4/4d/Boluspor_logo.svg/960px-Boluspor_logo.svg.png",
+ "Bursaspor": "https://thumb.wikimedia.org/wikipedia/en/thumb/3/3c/Bursaspor_logo.svg/960px-Bursaspor_logo.svg.png",
+ "Esenler Erokspor": "https://upload.wikimedia.org/wikipedia/en/4/46/Esenler_Erokspor_logo.png",
+ "Iğdır FK": "https://upload.wikimedia.org/wikipedia/tr/5/57/I%C4%9Fd%C4%B1r_FK_logo.png",
+ "İstanbulspor": "https://thumb.wikimedia.org/wikipedia/en/thumb/6/69/Istanbulspor.svg/960px-Istanbulspor.svg.png",
+ "Keçiörengücü": "https://upload.wikimedia.org/wikipedia/en/9/9f/Ankara_Ke%C3%A7i%C3%B6reng%C3%BCc%C3%BC_S.K._logo.png",
+ "Manisa FK": "https://upload.wikimedia.org/wikipedia/tr/d/dd/Manisa_FK.png",
+ "Mardin 1969": "https://upload.wikimedia.org/wikipedia/tr/4/47/Mardin_1969_SK.png",
+ "Muğlaspor": "https://upload.wikimedia.org/wikipedia/tr/c/c8/Mu%C4%9Flaspor.png",
+ "Pendikspor": "https://upload.wikimedia.org/wikipedia/tr/2/2e/Pendikspor.png",
+ "Sarıyer": "https://thumb.wikimedia.org/wikipedia/en/thumb/a/ac/Sar%C4%B1yer_SK_logo.svg/960px-Sar%C4%B1yer_SK_logo.svg.png",
+ "Sivasspor": "https://thumb.wikimedia.org/wikipedia/en/thumb/2/20/Sivasspor_logo.svg/960px-Sivasspor_logo.svg.png",
+ "Ümraniyespor": "https://upload.wikimedia.org/wikipedia/tr/7/75/%C3%9Cmraniyespor_Logosu.png",
+ "Vanspor": "https://upload.wikimedia.org/wikipedia/tr/5/55/Vanspor_FK.png",
+ "Adana Demirspor": "https://thumb.wikimedia.org/wikipedia/en/thumb/d/d1/Adana_Demirspor_logo.png/960px-Adana_Demirspor_logo.png",
+ "Hatayspor": "https://upload.wikimedia.org/wikipedia/tr/0/08/Hatayspor.png",
+ "Sakaryaspor": "https://upload.wikimedia.org/wikipedia/tr/3/34/Sakaryaspor_Logosu.png",
+ "Serikspor": "https://upload.wikimedia.org/wikipedia/en/7/70/Serikspor_logo.png",
+ "Ankaragücü": "https://thumb.wikimedia.org/wikipedia/en/thumb/3/3a/Ankaragucu_logo.svg/960px-Ankaragucu_logo.svg.png",
+ "Adanaspor": "https://thumb.wikimedia.org/wikipedia/en/thumb/2/22/Adanaspor_logo.svg/960px-Adanaspor_logo.svg.png",
+ "Şanlıurfaspor": "https://upload.wikimedia.org/wikipedia/tr/1/1c/%C5%9Eanl%C4%B1urfaspor.png",
+ "Eskişehirspor": "https://thumb.wikimedia.org/wikipedia/en/thumb/4/41/Eski%C5%9Fehirspor_logo.svg/960px-Eski%C5%9Fehirspor_logo.svg.png",
+ "Altay": "https://upload.wikimedia.org/wikipedia/commons/c/c3/AltaySKlogo.png",
+ "Giresunspor": "https://upload.wikimedia.org/wikipedia/en/c/c1/Giresunspor.png",
+ "Denizlispor": "https://thumb.wikimedia.org/wikipedia/en/thumb/0/05/Denizlispor_logo.svg/960px-Denizlispor_logo.svg.png"
 };
 const LOGO_K = Object.fromEntries(Object.entries(LOGO_URL).map(([k, v]) => [String(k).toLocaleLowerCase("tr-TR"), v]));
 const LOGO_SET = new Set(Object.values(LOGO_URL));
-const BEYAZ = new Set(["juventus"]);
-const ALIAS = { "çaykur rizespor": "rizespor", "rams başakşehir": "başakşehir", "istanbul başakşehir": "başakşehir", "bayern": "bayern münih", "psg": "paris saint-germain", "man city": "manchester city", "man united": "manchester united", "dortmund": "borussia dortmund", "leverkusen": "bayer leverkusen", "atletico madrid": "atlético madrid", "inter milan": "inter", "ac milan": "milan", "sporting": "sporting cp", "olympiacos": "olympiakos", "karagümrük": "fatih karagümrük", "gaziantep": "gaziantep fk", "fenerbahçe beko": "fenerbahçe", "efes": "anadolu efes", "beşiktaş gain": "beşiktaş", "galatasaray mcdonald's": "galatasaray" };
+const LOGO_RENK = { juventus: "beyaz", altay: "ters" };
+const ALIAS = { "çaykur rizespor": "rizespor", "rams başakşehir": "başakşehir", "istanbul başakşehir": "başakşehir", "bayern": "bayern münih", "psg": "paris saint-germain", "man city": "manchester city", "man united": "manchester united", "dortmund": "borussia dortmund", "leverkusen": "bayer leverkusen", "atletico madrid": "atlético madrid", "inter milan": "inter", "ac milan": "milan", "sporting": "sporting cp", "olympiacos": "olympiakos", "karagümrük": "fatih karagümrük", "gaziantep": "gaziantep fk", "fenerbahçe beko": "fenerbahçe", "efes": "anadolu efes", "beşiktaş gain": "beşiktaş", "galatasaray mcdonald's": "galatasaray", "bb erzurumspor": "erzurumspor", "erzurum bb": "erzurumspor", "erzurum": "erzurumspor", "amed": "amedspor", "amed sportif faaliyetler": "amedspor", "ahlatcı çorum": "çorum fk", "bodrumspor": "bodrum fk", "sipay bodrum": "bodrum fk", "ankara keçiörengücü": "keçiörengücü", "mke ankaragücü": "ankaragücü", "serik belediyespor": "serikspor", "serik": "serikspor", "van spor": "vanspor", "erokspor": "esenler erokspor", "batman petrol": "batman petrolspor", "manisa büyükşehir belediyespor": "manisa fk", "mardin 1969 spor": "mardin 1969" };
+// Türkçe karakter ve "FK, SK, JK" gibi ekler olmadan karşılaştırma: "Corum FK" = "Çorum FK" = "Çorum"
+const katla = (x) => String(x ?? "").toLocaleLowerCase("tr-TR").replace(/[çğıöşüâîû]/g, (m) => ({ ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u", â: "a", î: "i", û: "u" }[m])).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+const kok = (x) => katla(x).replace(/\b(fk|sk|jk|sfk|bb|bbsk|fc|cf|as|futbol kulubu|spor kulubu)\b/g, " ").replace(/\s+/g, " ").trim();
+const ALIAS_K = Object.fromEntries(Object.entries(ALIAS).map(([a, b]) => [kok(a), b]));
+const TAKIM_K = new Map(TAKIM.map((t) => [kok(t[0]), t]));
 
 /* ---------- yardımcılar ---------- */
 const $ = (s) => document.querySelector(s);
@@ -308,10 +356,10 @@ const on = (h) => { const t = typeof S === "object" && S ? tema() : null; return
 function hsl2hex(h, s, l) { s /= 100; l /= 100; const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l); const f = (n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))))).toString(16).padStart(2, "0"); return "#" + f(0) + f(8) + f(4); }
 function kisalt(ad) { const w = up(ad).replace(/[^\p{L}\p{N} ]/gu, "").split(" ").filter(Boolean); if (!w.length) return "?"; if (w.length > 1) return w.map((x) => x[0]).join("").slice(0, 3); return w[0].slice(0, 3); }
 function takimBul(ad) {
- let k = norm(ad); k = ALIAS[k] || k;
- const p = TAKIM.find((t) => norm(t[0]) === k);
+ let k = norm(ad); k = ALIAS[k] || ALIAS_K[kok(k)] || k;
+ const p = TAKIM.find((t) => norm(t[0]) === k) || TAKIM_K.get(kok(k));
  const vl = S.vlogo && (S.vlogo[norm(ad)] || (p && S.vlogo[norm(p[0])]));
- const pk = p ? norm(p[0]) : "", yl = S.marka.gercekLogo !== false && pk && LOGO_K[pk] ? "u:" + LOGO_K[pk] + (BEYAZ.has(pk) ? "#beyaz" : "") : "";
+ const pk = p ? norm(p[0]) : "", yl = S.marka.gercekLogo !== false && pk && LOGO_K[pk] ? "u:" + LOGO_K[pk] + (LOGO_RENK[pk] ? "#" + LOGO_RENK[pk] : "") : "";
  const logo = S.logos[norm(ad)] || (p && S.logos[norm(p[0])]) || yl || (vl ? "u:" + vl : "");
  if (p) return { ad: ad || p[0], kisa: p[1], r1: p[2], r2: p[3], logo };
  let h = 0; for (const ch of k) h = (h * 31 + ch.codePointAt(0)) % 360;
@@ -351,15 +399,15 @@ const T = {
   ornek: { soz: "Bu galibiyet taraftarımıza armağan olsun. Daha yolun başındayız, her maça final gibi hazırlanacağız.", kisi: "Hakan Öztürk", unvan: "Teknik direktör · maç sonu basın toplantısı", foto: "", odak: 30 } },
  takvim: { ad: "Maç takvimi", tema: "superlig", foto: "tam", minH: 1000,
   alan: [["baslik","Başlık","text",1],["alt","Alt başlık","text",1],["veri","Maçlar","area","Gün satırı # ile başlar. Maç satırı: Saat | Ev sahibi | Deplasman | Yayın"],["foto","Arka plan fotoğrafı","img"],["karart","Fotoğraf karartması","range"]],
-  ornek: { baslik: "Maç takvimi", alt: "Süper Lig · 17. Hafta", veri: "# Cuma 18 Aralık\n20:00 | Kasımpaşa | Konyaspor | beIN SPORTS 1\n# Cumartesi 19 Aralık\n14:30 | Eyüpspor | Alanyaspor | beIN SPORTS 2\n17:00 | Beşiktaş | Göztepe | beIN SPORTS 1\n20:00 | Galatasaray | Trabzonspor | beIN SPORTS 1\n# Pazar 20 Aralık\n14:30 | Rizespor | Kocaelispor | beIN SPORTS 2\n17:00 | Samsunspor | Başakşehir | beIN SPORTS 1\n20:00 | Fenerbahçe | Antalyaspor | beIN SPORTS 1", foto: "", karart: 80 } },
+  ornek: { baslik: "Maç takvimi", alt: "Süper Lig · 17. Hafta", veri: "# Cuma 18 Aralık\n20:00 | Kasımpaşa | Konyaspor | beIN SPORTS 1\n# Cumartesi 19 Aralık\n14:30 | Eyüpspor | Alanyaspor | beIN SPORTS 2\n17:00 | Beşiktaş | Göztepe | beIN SPORTS 1\n20:00 | Galatasaray | Trabzonspor | beIN SPORTS 1\n# Pazar 20 Aralık\n14:30 | Rizespor | Kocaelispor | beIN SPORTS 2\n17:00 | Samsunspor | Başakşehir | beIN SPORTS 1\n20:00 | Fenerbahçe | Erzurumspor | beIN SPORTS 1", foto: "", karart: 80 } },
  sonuclar: { ad: "Haftanın sonuçları", tema: "superlig", foto: "tam", minH: 1000,
   alan: [["baslik","Başlık","text",1],["alt","Alt başlık","text",1],["veri","Sonuçlar","area","Gün satırı # ile başlar (isteğe bağlı). Maç satırı: Ev sahibi | 2-1 | Deplasman"],["foto","Arka plan fotoğrafı","img"],["karart","Fotoğraf karartması","range"]],
-  ornek: { baslik: "Haftanın sonuçları", alt: "Süper Lig · 16. Hafta", veri: "Galatasaray | 2-1 | Fenerbahçe\nTrabzonspor | 3-0 | Kayserispor\nBeşiktaş | 1-1 | Samsunspor\nGöztepe | 2-0 | Eyüpspor\nBaşakşehir | 0-1 | Konyaspor\nKocaelispor | 2-2 | Gaziantep FK\nAlanyaspor | 1-0 | Gençlerbirliği\nAntalyaspor | 3-2 | Fatih Karagümrük\nRizespor | 1-2 | Kasımpaşa", foto: "", karart: 80 } },
+  ornek: { baslik: "Haftanın sonuçları", alt: "Süper Lig · 16. Hafta", veri: "Galatasaray | 2-1 | Fenerbahçe\nTrabzonspor | 3-0 | Amedspor\nBeşiktaş | 1-1 | Samsunspor\nGöztepe | 2-0 | Eyüpspor\nBaşakşehir | 0-1 | Konyaspor\nKocaelispor | 2-2 | Gaziantep FK\nAlanyaspor | 1-0 | Gençlerbirliği\nErzurumspor | 3-2 | Çorum FK\nRizespor | 1-2 | Kasımpaşa", foto: "", karart: 80 } },
  tablo: { ad: "Puan tablosu", tema: "superlig", foto: "tam", minH: 1060,
   alan: [["baslik","Başlık","text",1],["alt","Alt başlık","text",1],["veri","Tablo","area","Her satır: Takım | O | G | B | M | Averaj | Puan (puan boşsa hesaplanır)"],
    ["aralik","Gösterilecek sıralar","text",1],["vurgu","Vurgulanacak takım","text",1],["bolge","Renkli bölgeler","area","Her satır: sıra veya aralık | ad. Örnek: 16-18 | Küme düşme"]],
   ornek: { baslik: "Puan tablosu", alt: "16. Hafta sonrası", aralik: "1-18", vurgu: "",
-   veri: "Galatasaray | 16 | 12 | 3 | 1 | +25 | 39\nFenerbahçe | 16 | 10 | 4 | 2 | +18 | 34\nTrabzonspor | 16 | 10 | 4 | 2 | +15 | 34\nBeşiktaş | 16 | 8 | 4 | 4 | +9 | 28\nGöztepe | 16 | 8 | 4 | 4 | +6 | 28\nSamsunspor | 16 | 7 | 6 | 3 | +6 | 27\nBaşakşehir | 16 | 6 | 5 | 5 | +3 | 23\nAlanyaspor | 16 | 6 | 5 | 5 | +1 | 23\nKocaelispor | 16 | 6 | 5 | 5 | 0 | 23\nGaziantep FK | 16 | 5 | 7 | 4 | -1 | 22\nKonyaspor | 16 | 6 | 4 | 6 | -2 | 22\nKasımpaşa | 16 | 5 | 5 | 6 | -4 | 20\nAntalyaspor | 16 | 5 | 4 | 7 | -6 | 19\nRizespor | 16 | 4 | 6 | 6 | -3 | 18\nEyüpspor | 16 | 3 | 5 | 8 | -10 | 14\nGençlerbirliği | 16 | 3 | 4 | 9 | -14 | 13\nKayserispor | 16 | 2 | 6 | 8 | -19 | 12\nFatih Karagümrük | 16 | 2 | 3 | 11 | -24 | 9",
+   veri: "Galatasaray | 16 | 12 | 3 | 1 | +25 | 39\nFenerbahçe | 16 | 10 | 4 | 2 | +18 | 34\nTrabzonspor | 16 | 10 | 4 | 2 | +15 | 34\nBeşiktaş | 16 | 8 | 4 | 4 | +9 | 28\nGöztepe | 16 | 8 | 4 | 4 | +6 | 28\nSamsunspor | 16 | 7 | 6 | 3 | +6 | 27\nBaşakşehir | 16 | 6 | 5 | 5 | +3 | 23\nAlanyaspor | 16 | 6 | 5 | 5 | +1 | 23\nKocaelispor | 16 | 6 | 5 | 5 | 0 | 23\nGaziantep FK | 16 | 5 | 7 | 4 | -1 | 22\nKonyaspor | 16 | 6 | 4 | 6 | -2 | 22\nKasımpaşa | 16 | 5 | 5 | 6 | -4 | 20\nErzurumspor | 16 | 5 | 4 | 7 | -6 | 19\nRizespor | 16 | 4 | 6 | 6 | -3 | 18\nEyüpspor | 16 | 3 | 5 | 8 | -10 | 14\nGençlerbirliği | 16 | 3 | 4 | 9 | -14 | 13\nAmedspor | 16 | 2 | 6 | 8 | -19 | 12\nÇorum FK | 16 | 2 | 3 | 11 | -24 | 9",
    bolge: "1 | Şampiyonlar Ligi\n2 | Şampiyonlar Ligi ön eleme\n3 | Avrupa Ligi\n4 | Konferans Ligi ön eleme\n16-18 | Küme düşme" } },
  gol: { ad: "Gol krallığı", tema: "superlig", foto: "tam", minH: 1000,
   alan: [["baslik","Başlık","text",1],["alt","Alt başlık","text",1],["veri","Oyuncular","area","Her satır: Oyuncu | Takım | Gol"],["foto","Arka plan fotoğrafı","img"],["karart","Fotoğraf karartması","range"]],
@@ -439,14 +487,19 @@ try { TASLAK = JSON.parse(localStorage.getItem(TKEY) || "[]") || []; if (!Array.
 const IM = {};
 function resim(id) {
  if (id && id.startsWith("u:")) {
-  const beyaz = id.endsWith("#beyaz"), u = id.slice(2).replace(/#beyaz$/, ""); let im = IM[id];
+  const ton = (id.match(/#(beyaz|ters)$/) || [])[1], u = id.slice(2).replace(/#(beyaz|ters)$/, ""); let im = IM[id];
   if (im === "x") return null;
   if (im instanceof HTMLCanvasElement) return im;
   if (im) return im.complete && im.naturalWidth ? im : null;
   if (!/^https:\/\//.test(u)) return null;
   im = new Image(); im.crossOrigin = "anonymous"; let vekil = false;
   im.onload = () => {
-   if (beyaz) { const k = document.createElement("canvas"); k.width = im.naturalWidth; k.height = im.naturalHeight; const x = k.getContext("2d"); x.drawImage(im, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = "#fff"; x.fillRect(0, 0, k.width, k.height); IM[id] = k; }
+   if (ton) {
+    const k = document.createElement("canvas"); k.width = im.naturalWidth; k.height = im.naturalHeight; const x = k.getContext("2d"); x.drawImage(im, 0, 0);
+    x.globalCompositeOperation = ton === "beyaz" ? "source-in" : "difference"; x.fillStyle = "#fff"; x.fillRect(0, 0, k.width, k.height);
+    if (ton === "ters") { x.globalCompositeOperation = "destination-in"; x.drawImage(im, 0, 0); }
+    IM[id] = k;
+   }
    ciz();
   };
   im.onerror = () => { if (!vekil) { vekil = true; im.src = "https://wsrv.nl/?url=" + encodeURIComponent(u.replace(/^https:\/\//, "")) + "&w=400&output=png"; } else { IM[id] = "x"; ciz(); } };
@@ -456,7 +509,7 @@ function resim(id) {
  if (IM[id]) return IM[id].complete && IM[id].naturalWidth ? IM[id] : null;
  const im = new Image(); im.onload = () => ciz(); im.src = IMG[id]; IM[id] = im; return null;
 }
-function logoSrc(id) { if (!id) return ""; if (id.startsWith("u:")) { const u = id.slice(2).replace(/#beyaz$/, ""); return /^https:\/\/[^"'()\s]+$/.test(u) ? u : ""; } return IMG[id] || ""; }
+function logoSrc(id) { if (!id) return ""; if (id.startsWith("u:")) { const u = id.slice(2).replace(/#(beyaz|ters)$/, ""); return /^https:\/\/[^"'()\s]+$/.test(u) ? u : ""; } return IMG[id] || ""; }
 let kayitT;
 function kaydet() {
  clearTimeout(kayitT);
@@ -518,7 +571,7 @@ function sigdirResim(im, cx, cy, s) {
 }
 function arma(t, cx, cy, s) {
  t = t || {}; let lid = t.logo || "";
- if (lid.startsWith("u:") && S.marka.gercekLogo === false && LOGO_SET.has(lid.slice(2).replace(/#beyaz$/, ""))) lid = "";
+ if (lid.startsWith("u:") && S.marka.gercekLogo === false && LOGO_SET.has(lid.slice(2).replace(/#(beyaz|ters)$/, ""))) lid = "";
  if (!lid && t.ad) lid = takimBul(t.ad).logo;
  const im = resim(lid);
  c.save();
