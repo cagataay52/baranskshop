@@ -207,7 +207,7 @@ const FMT = { "4x5": [1350, 64, 64], "1x1": [1080, 56, 56], "9x16": [1920, 150, 
 const HF = '"Barlow Condensed","Arial Narrow",Arial,sans-serif', BF = 'Barlow,Arial,sans-serif';
 
 const TEMA = [
- { id: "skor", ad: "Skor Ağı (genel)", et: "Gündem", b1: "#1c120c", b2: "#08080a", ac: "#ff6a13", ac2: "#ffa526", ust: "#0b0b0c", stil: "skor", tag: [] },
+ { id: "skor", ad: "Skor Ağı (genel)", et: "Gündem", b1: "#1f2024", b2: "#09090b", ac: "#ff7300", ac2: "#ffae1a", ust: "#0b0b0c", stil: "skor", tag: [] },
  { id: "superlig", ad: "Süper Lig", b1: "#9a0f22", b2: "#1c0307", ac: "#ff3347", tag: ["#SüperLig"] },
  { id: "ucl", ad: "Şampiyonlar Ligi", b1: "#16307e", b2: "#030820", ac: "#7fd3ff", tag: ["#ŞampiyonlarLigi", "#UCL"] },
  { id: "uel", ad: "Avrupa Ligi", b1: "#4a2306", b2: "#0e0703", ac: "#ff7a12", tag: ["#AvrupaLigi", "#UEL"] },
@@ -419,7 +419,7 @@ const GRUP = [["Maç", ["macgunu", "kadro", "anlik", "sonuc", "istat", "h2h", "t
 const MAC0 = { ev: { ad: "Galatasaray", kisa: "GS", r1: "#a90432", r2: "#fdb912", logo: "" }, dep: { ad: "Fenerbahçe", kisa: "FB", r1: "#0b2a6f", r2: "#ffe100", logo: "" },
  es: "2", ds: "1", iy: "1-0", evGol: "K. Yılmaz 23'\nE. Demir 71' (P)", depGol: "A. Kaya 58'", tarih: "Cumartesi, 19 Aralık 2026", saat: "20:00", stad: "RAMS Park", kanal: "beIN SPORTS 1", hafta: "Süper Lig · 16. Hafta" };
 
-const RSS0 = "https://www.ntvspor.net/rss", MARKA0 = "#ff6a13";
+const RSS0 = "https://www.ntvspor.net/rss", MARKA0 = "#ff7300";
 function buSezon() { const n = new Date(); return n.getMonth() >= 6 ? n.getFullYear() : n.getFullYear() - 1; }
 function varsayilan() {
  const d = {}; for (const k in T) d[k] = JSON.parse(JSON.stringify(T[k].ornek));
@@ -431,7 +431,7 @@ function varsayilan() {
 /* ---------- durum ve kayıt ---------- */
 const KEY = "skoragi-editor-v1", IKEY = "skoragi-editor-img-v1";
 let S = varsayilan();
-try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.d) { const v = varsayilan(); S = { ...v, ...s, marka: { ...v.marka, ...s.marka }, mac: { ...v.mac, ...s.mac }, d: { ...v.d }, logos: s.logos || {}, vlogo: s.vlogo || {}, api: { ...v.api, ...(s.api || {}) }, kar: { ...v.kar, ...(s.kar || {}), n: { ...((s.kar && s.kar.n) || {}) } } }; for (const k in T) S.d[k] = { ...v.d[k], ...(s.d[k] || {}) }; if (!T[S.tpl]) S.tpl = "sonuc"; if (!FMT[S.fmt]) S.fmt = "4x5"; if (S.marka.renk === "#ff4d2e") S.marka.renk = MARKA0; if (/^Skor Ağı \(genel\)/.test(S.etiket || "")) S.etiket = "Gündem" + S.etiket.slice(16); } } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.d) { const v = varsayilan(); S = { ...v, ...s, marka: { ...v.marka, ...s.marka }, mac: { ...v.mac, ...s.mac }, d: { ...v.d }, logos: s.logos || {}, vlogo: s.vlogo || {}, api: { ...v.api, ...(s.api || {}) }, kar: { ...v.kar, ...(s.kar || {}), n: { ...((s.kar && s.kar.n) || {}) } } }; for (const k in T) S.d[k] = { ...v.d[k], ...(s.d[k] || {}) }; if (!T[S.tpl]) S.tpl = "sonuc"; if (!FMT[S.fmt]) S.fmt = "4x5"; if (["#ff4d2e", "#ff6a13"].includes(S.marka.renk)) S.marka.renk = MARKA0; if (/^Skor Ağı \(genel\)/.test(S.etiket || "")) S.etiket = "Gündem" + S.etiket.slice(16); } } catch (e) {}
 let IMG = {};
 try { IMG = JSON.parse(localStorage.getItem(IKEY) || "{}") || {}; } catch (e) {}
 const TKEY = "skoragi-taslak-v1"; let TASLAK = [];
@@ -575,32 +575,35 @@ function ag(H, renk = "rgba(255,255,255,.07)") {
 /* ---------- çerçeve ---------- */
 function tema() { return TEMA.find((t) => t.id === S.tema) || TEMA[0]; }
 const temaAd = (t) => t.et || t.ad;
+// genel temada yarı saydam turuncu dolgu kahverengi durur: yerine nötr açık dolgu
+const soluk = (th, a) => th.stil === "skor" ? `rgba(255,255,255,${+(a * 0.5).toFixed(3)})` : hexA(th.ac, a);
 const vurgu = (th, x0, y0, x1, y1) => { if (!th.ac2) return th.ac; const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, th.ac2); g.addColorStop(1, th.ac); return g; };
 /* Skor Ağı (genel): siyah zemin, köşeden yayılan turuncu ışık, çapraz şeritler, turuncu ağ */
 function skorZemin(th, H, foto) {
- const k = foto ? 0.7 : 1;
- let g = c.createRadialGradient(W * 0.96, -H * 0.04, 0, W * 0.96, -H * 0.04, H * 0.62);
- g.addColorStop(0, hexA(th.ac, 0.5 * k)); g.addColorStop(0.28, hexA(th.ac, 0.16 * k)); g.addColorStop(0.65, hexA(th.ac, 0.04 * k)); g.addColorStop(1, hexA(th.ac, 0));
- c.fillStyle = g; c.fillRect(0, 0, W, H);
- g = c.createRadialGradient(0, H, 0, 0, H, W * 0.75);
- g.addColorStop(0, hexA(th.ac, 0.16 * k)); g.addColorStop(0.5, hexA(th.ac, 0.04 * k)); g.addColorStop(1, hexA(th.ac, 0));
- c.fillStyle = g; c.fillRect(0, 0, W, H);
- // çapraz şeritler (sağ üst) ve yansıması (sol alt)
- const L = Math.min(H * 0.55, 800), e = L * 0.52;
- const serit = (x0, bw, a, y0, yon) => {
-  const yb = y0 + yon * L, gr = c.createLinearGradient(0, y0, 0, yb);
-  gr.addColorStop(0, hexA(th.ac2, a)); gr.addColorStop(0.25, hexA(th.ac, a * 0.5)); gr.addColorStop(0.7, hexA(th.ac, a * 0.08)); gr.addColorStop(1, hexA(th.ac, 0));
-  c.fillStyle = gr; c.beginPath();
-  c.moveTo(x0, y0); c.lineTo(x0 + bw, y0); c.lineTo(x0 + bw - yon * e, yb); c.lineTo(x0 - yon * e, yb); c.closePath(); c.fill();
+ // Yarı saydam turuncu siyah zeminde kahverengiye döner: turuncu yalnızca parlak, keskin öğelerde
+ ag(H);
+ const [, mt, mb] = FMT[S.fmt], e = 0.55;
+ const bant = (x0, bw, y0, y1, a0 = 1, a1 = 1) => {
+  const dx = (y1 - y0) * e, g = c.createLinearGradient(x0, y0, x0 - dx, y1);
+  g.addColorStop(0, hexA(th.ac2, a0)); g.addColorStop(1, hexA(th.ac, a1));
+  c.fillStyle = g; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + bw, y0); c.lineTo(x0 + bw - dx, y1); c.lineTo(x0 - dx, y1); c.closePath(); c.fill();
  };
- c.save(); if (AN != null) c.translate(Math.sin(AN * 0.7) * 22, 0);
- serit(W * 0.7, W * 0.11, 0.62 * k, 0, 1);
- serit(W * 0.84, W * 0.03, 0.8 * k, 0, 1);
- serit(W * 0.9, W * 0.011, 0.75 * k, 0, 1);
- serit(W * 0.06, W * 0.045, 0.3 * k, H, -1);
- serit(W * 0.14, W * 0.012, 0.45 * k, H, -1);
+ // sağ üst: rozetin arkasından geçen kalın şerit ve ince çizgiler
+ let p = an(0.05, 0.6);
+ c.save(); c.translate(0, -220 * (1 - p)); if (AN != null) c.translate(Math.sin(AN * 0.7) * 10, 0);
+ // içerik mt + 120'de başlar; şeritler ondan önce biter
+ bant(W * 0.79, 96, -2, mt + 72);
+ bant(W * 0.79 + 116, 26, -2, mt + 94);
+ bant(W * 0.79 + 158, 9, -2, mt + 108);
  c.restore();
- ag(H, hexA(th.ac, 0.13));
+ // sol alt: ince çizgiler ve kalın şerit
+ p = an(0.15, 0.6);
+ c.save(); c.translate(0, 160 * (1 - p));
+ const y0 = H - mb + 8, x0 = W * 0.06 + (H - y0) * e;
+ bant(x0 + 34, 9, y0 + 30, H + 2);
+ bant(x0 + 52, 26, y0 + 12, H + 2);
+ bant(x0 + 92, 96, y0, H + 2);
+ c.restore();
 }
 let SAYFA = null, sayfaNo = 0;
 function ciz() {
@@ -667,7 +670,7 @@ function baslikCiz(th, mt) {
  }
  if (et) {
   const s = 24, X = W - 64 - pw;
-  yol(X, y + 14, pw, 50, 25); c.fillStyle = th.stil === "skor" ? "rgba(9,9,10,.78)" : "rgba(0,0,0,.28)"; c.fill(); c.lineWidth = 2; c.strokeStyle = th.ac2 ? vurgu(th, X, 0, X + pw, 0) : hexA(th.ac, 0.9); c.stroke();
+  yol(X, y + 14, pw, 50, 25); c.fillStyle = th.stil === "skor" ? th.b2 : "rgba(0,0,0,.28)"; c.fill(); c.lineWidth = 2; c.strokeStyle = th.ac2 ? vurgu(th, X, 0, X + pw, 0) : hexA(th.ac, 0.9); c.stroke();
   yaz(et, X + pw / 2, y + 40, { s, w: "700", f: "b", al: "center", bl: "middle", ls: 2, max: pw - 36 });
  }
 }
@@ -751,7 +754,7 @@ const CIZ = {
    const by = y + rh * 0.58, bh = Math.max(8, rh * 0.13), gap = 8, lw = (952 - gap) * pa, rw = 952 - lw - gap;
    kutu(0, by, 952, bh, bh / 2, "rgba(255,255,255,.08)");
    if (lw * g > 2) kutu(0, by, lw * g, bh, bh / 2, va >= vb ? "#fff" : "rgba(255,255,255,.45)");
-   if (rw * g > 2) kutu(952 - rw * g, by, rw * g, bh, bh / 2, vb >= va ? th.ac : hexA(th.ac, 0.45));
+   if (rw * g > 2) kutu(952 - rw * g, by, rw * g, bh, bh / 2, vb >= va ? th.ac : soluk(th, 0.45));
    c.restore();
   });
  },
@@ -923,7 +926,7 @@ const CIZ = {
    const y = y0 + hh + i * rh, [ad, O, G, B, M, AV, P] = r, z = zon.find((q) => n >= q.a && n <= q.b);
    const puan = P !== undefined && P !== "" ? P : String(num(G) * 3 + num(B));
    sira(i, 0.3, 0.045);
-   if (vurgu && norm(ad) === vurgu) kutu(0, y + 2, 952, rh - 4, 10, hexA(th.ac, 0.28));
+   if (vurgu && norm(ad) === vurgu) kutu(0, y + 2, 952, rh - 4, 10, soluk(th, 0.28));
    else if (i % 2 === 0) kutu(0, y + 2, 952, rh - 4, 10, "rgba(255,255,255,.05)");
    if (z) kutu(0, y + 6, 7, rh - 12, 3.5, z.r);
    const my = y + rh / 2 + fs * 0.36;
@@ -953,14 +956,14 @@ const CIZ = {
   rows.forEach((r, i) => {
    const y = y0 + i * u, g = num(r[2]), ilk = ofs + i === 0; if (g !== onceki) { sr = ofs + i + 1; onceki = g; }
    sira(i, 0.3, 0.07); const gb = an(0.5 + i * 0.07, 0.8);
-   if (ilk) kutu(0, y + 4, 952, u - 8, 16, hexA(th.ac, 0.2)); else if ((ofs + i) % 2 === 1) kutu(0, y + 4, 952, u - 8, 16, "rgba(255,255,255,.05)");
+   if (ilk) { kutu(0, y + 4, 952, u - 8, 16, soluk(th, 0.2)); if (th.stil === "skor") { c.save(); yol(0, y + 4, 952, u - 8, 16); c.clip(); c.fillStyle = vurgu(th, 0, y + 4, 0, y + u - 4); c.fillRect(0, y + 4, 8, u - 8); c.restore(); } } else if ((ofs + i) % 2 === 1) kutu(0, y + 4, 952, u - 8, 16, "rgba(255,255,255,.05)");
    yaz(sr + ".", 44, y + u * 0.64, { s: u * 0.42, w: "800", al: "center", col: ilk ? th.ac : MUT });
    arma(takimBul(r[1]), 128, y + u / 2, u * 0.6);
    yaz(up(r[0]), 182, y + u * 0.5, { s: u * 0.36, w: "800", max: 360 });
    yaz(up(r[1]), 182, y + u * 0.78, { s: u * 0.21, w: "600", f: "b", col: MUT, ls: 1, max: 360 });
    const bx = 570, bw = 290, bh = Math.max(8, u * 0.14);
    kutu(bx, y + u / 2 - bh / 2, bw, bh, bh / 2, "rgba(255,255,255,.08)");
-   kutu(bx, y + u / 2 - bh / 2, Math.max(bh, ((bw * g) / mx) * gb), bh, bh / 2, ilk ? th.ac : hexA(th.ac, 0.7));
+   kutu(bx, y + u / 2 - bh / 2, Math.max(bh, ((bw * g) / mx) * gb), bh, bh / 2, ilk || th.stil === "skor" ? th.ac : hexA(th.ac, 0.7));
    yaz(sayac(r[2], gb), 950, y + u * 0.66, { s: u * 0.5, w: "800", al: "right" });
    c.restore();
   });
@@ -1142,7 +1145,7 @@ const CIZ = {
   ["1", "X", "2"].forEach((L, i) => {
    const x = i * 330, y = 686, w = 292, ch = 200, ust = yuzde && mx > 0 && Y[i] === mx;
    sira(i, 0.7, 0.1); const g = an(0.85 + i * 0.1, 0.9);
-   kutu(x, y, w, ch, 22, ust ? hexA(th.ac, 0.24) : "rgba(255,255,255,.07)");
+   kutu(x, y, w, ch, 22, ust ? soluk(th, 0.24) : "rgba(255,255,255,.07)");
    c.strokeStyle = ust ? th.ac : "rgba(255,255,255,.14)"; c.lineWidth = ust ? 4 : 2; yol(x, y, w, ch, 22); c.stroke();
    if (yuzde) {
     yaz(L, x + 28, y + 70, { s: 64, w: "italic 900", col: ust ? "#fff" : th.ac });
@@ -1248,7 +1251,7 @@ const CIZ = {
    const by = y + rh * 0.62, bh = Math.max(8, rh * 0.12), L = 466, la = ((L * va) / mx) * g, lb = ((L * vb) / mx) * g;
    kutu(0, by, L, bh, bh / 2, "rgba(255,255,255,.08)"); kutu(486, by, L, bh, bh / 2, "rgba(255,255,255,.08)");
    if (la > 2) kutu(L - la, by, la, bh, bh / 2, va >= vb ? "#fff" : "rgba(255,255,255,.45)");
-   if (lb > 2) kutu(486, by, lb, bh, bh / 2, vb >= va ? th.ac : hexA(th.ac, 0.45));
+   if (lb > 2) kutu(486, by, lb, bh, bh / 2, vb >= va ? th.ac : soluk(th, 0.45));
    c.restore();
   });
  },
@@ -1319,7 +1322,7 @@ function saha(px, py, pw, ph, th) {
  kutu(px, py, pw, ph, 24, "rgba(255,255,255,.05)");
  c.save(); yol(px, py, pw, ph, 24); c.clip();
  for (let k = 0; k < 10; k += 2) { c.fillStyle = "rgba(255,255,255,.028)"; c.fillRect(px, py + (ph / 10) * k, pw, ph / 10); }
- const g = c.createRadialGradient(pw / 2, py + ph / 2, 0, pw / 2, py + ph / 2, ph * 0.7); g.addColorStop(0, hexA(th.ac, 0.1)); g.addColorStop(1, hexA(th.ac, 0)); c.fillStyle = g; c.fillRect(px, py, pw, ph);
+ const g = c.createRadialGradient(pw / 2, py + ph / 2, 0, pw / 2, py + ph / 2, ph * 0.7); g.addColorStop(0, soluk(th, 0.1)); g.addColorStop(1, hexA(th.ac, 0)); c.fillStyle = g; c.fillRect(px, py, pw, ph);
  c.restore();
  c.save(); c.strokeStyle = "rgba(255,255,255,.2)"; c.lineWidth = 3;
  const ix = px + 18, iy = py + 18, iw = pw - 36, ih = ph - 36;
