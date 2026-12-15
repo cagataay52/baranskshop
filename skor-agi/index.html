@@ -207,7 +207,7 @@ const FMT = { "4x5": [1350, 64, 64], "1x1": [1080, 56, 56], "9x16": [1920, 150, 
 const HF = '"Barlow Condensed","Arial Narrow",Arial,sans-serif', BF = 'Barlow,Arial,sans-serif';
 
 const TEMA = [
- { id: "skor", ad: "Skor Ağı (genel)", b1: "#2a2d35", b2: "#0d0e11", ac: "#ff4d2e", tag: [] },
+ { id: "skor", ad: "Skor Ağı (genel)", et: "Gündem", b1: "#1c120c", b2: "#08080a", ac: "#ff6a13", ac2: "#ffa526", ust: "#0b0b0c", stil: "skor", tag: [] },
  { id: "superlig", ad: "Süper Lig", b1: "#9a0f22", b2: "#1c0307", ac: "#ff3347", tag: ["#SüperLig"] },
  { id: "ucl", ad: "Şampiyonlar Ligi", b1: "#16307e", b2: "#030820", ac: "#7fd3ff", tag: ["#ŞampiyonlarLigi", "#UCL"] },
  { id: "uel", ad: "Avrupa Ligi", b1: "#4a2306", b2: "#0e0703", ac: "#ff7a12", tag: ["#AvrupaLigi", "#UEL"] },
@@ -304,7 +304,7 @@ const parca = (s) => s.split("|").map((x) => x.trim());
 const num = (v) => parseFloat(String(v ?? "").replace(",", ".").replace(/[^\d.\-]/g, "")) || 0;
 function hexA(h, a) { h = String(h || "#000").replace("#", ""); if (h.length === 3) h = h.replace(/./g, "$&$&"); const n = parseInt(h, 16) || 0; return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; }
 function lum(h) { h = String(h || "#000").replace("#", ""); if (h.length === 3) h = h.replace(/./g, "$&$&"); const n = parseInt(h, 16) || 0; const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f((n >> 16) & 255) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255); }
-const on = (h) => (lum(h) > 0.42 ? "#101114" : "#ffffff");
+const on = (h) => { const t = typeof S === "object" && S ? tema() : null; return t && t.ust && h === t.ac ? t.ust : lum(h) > 0.42 ? "#101114" : "#ffffff"; };
 function hsl2hex(h, s, l) { s /= 100; l /= 100; const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l); const f = (n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))))).toString(16).padStart(2, "0"); return "#" + f(0) + f(8) + f(4); }
 function kisalt(ad) { const w = up(ad).replace(/[^\p{L}\p{N} ]/gu, "").split(" ").filter(Boolean); if (!w.length) return "?"; if (w.length > 1) return w.map((x) => x[0]).join("").slice(0, 3); return w[0].slice(0, 3); }
 function takimBul(ad) {
@@ -419,19 +419,19 @@ const GRUP = [["Maç", ["macgunu", "kadro", "anlik", "sonuc", "istat", "h2h", "t
 const MAC0 = { ev: { ad: "Galatasaray", kisa: "GS", r1: "#a90432", r2: "#fdb912", logo: "" }, dep: { ad: "Fenerbahçe", kisa: "FB", r1: "#0b2a6f", r2: "#ffe100", logo: "" },
  es: "2", ds: "1", iy: "1-0", evGol: "K. Yılmaz 23'\nE. Demir 71' (P)", depGol: "A. Kaya 58'", tarih: "Cumartesi, 19 Aralık 2026", saat: "20:00", stad: "RAMS Park", kanal: "beIN SPORTS 1", hafta: "Süper Lig · 16. Hafta" };
 
-const RSS0 = "https://www.ntvspor.net/rss";
+const RSS0 = "https://www.ntvspor.net/rss", MARKA0 = "#ff6a13";
 function buSezon() { const n = new Date(); return n.getMonth() >= 6 ? n.getFullYear() : n.getFullYear() - 1; }
 function varsayilan() {
  const d = {}; for (const k in T) d[k] = JSON.parse(JSON.stringify(T[k].ornek));
  return { tpl: "sonuc", fmt: "4x5", tema: "superlig", etiket: "Süper Lig · 16. Hafta",
-  marka: { ad: "Skor Ağı", kul: "@skoragi", alt: "#SkorAğı", renk: "#ff4d2e", logo: "", gercekLogo: true }, mac: JSON.parse(JSON.stringify(MAC0)), d, logos: {}, vlogo: {}, api: { lig: 203, sezon: buSezon(), rss: RSS0 },
+  marka: { ad: "Skor Ağı", kul: "@skoragi", alt: "#SkorAğı", renk: MARKA0, logo: "", gercekLogo: true }, mac: JSON.parse(JSON.stringify(MAC0)), d, logos: {}, vlogo: {}, api: { lig: 203, sezon: buSezon(), rss: RSS0 },
   kar: { on: false, kapak: true, n: {} }, vsure: 6 };
 }
 
 /* ---------- durum ve kayıt ---------- */
 const KEY = "skoragi-editor-v1", IKEY = "skoragi-editor-img-v1";
 let S = varsayilan();
-try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.d) { const v = varsayilan(); S = { ...v, ...s, marka: { ...v.marka, ...s.marka }, mac: { ...v.mac, ...s.mac }, d: { ...v.d }, logos: s.logos || {}, vlogo: s.vlogo || {}, api: { ...v.api, ...(s.api || {}) }, kar: { ...v.kar, ...(s.kar || {}), n: { ...((s.kar && s.kar.n) || {}) } } }; for (const k in T) S.d[k] = { ...v.d[k], ...(s.d[k] || {}) }; if (!T[S.tpl]) S.tpl = "sonuc"; if (!FMT[S.fmt]) S.fmt = "4x5"; } } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.d) { const v = varsayilan(); S = { ...v, ...s, marka: { ...v.marka, ...s.marka }, mac: { ...v.mac, ...s.mac }, d: { ...v.d }, logos: s.logos || {}, vlogo: s.vlogo || {}, api: { ...v.api, ...(s.api || {}) }, kar: { ...v.kar, ...(s.kar || {}), n: { ...((s.kar && s.kar.n) || {}) } } }; for (const k in T) S.d[k] = { ...v.d[k], ...(s.d[k] || {}) }; if (!T[S.tpl]) S.tpl = "sonuc"; if (!FMT[S.fmt]) S.fmt = "4x5"; if (S.marka.renk === "#ff4d2e") S.marka.renk = MARKA0; if (/^Skor Ağı \(genel\)/.test(S.etiket || "")) S.etiket = "Gündem" + S.etiket.slice(16); } } catch (e) {}
 let IMG = {};
 try { IMG = JSON.parse(localStorage.getItem(IKEY) || "{}") || {}; } catch (e) {}
 const TKEY = "skoragi-taslak-v1"; let TASLAK = [];
@@ -559,11 +559,11 @@ const sayac = (v, p) => { const s = String(v ?? ""); return p < 1 && /^\d{1,4}$/
 function sira(i, t0 = 0.3, ad = 0.06, d = 0.45) { c.save(); const p = an(t0 + i * ad, d); gir(p, -36, 0); return p; }
 
 /* ağ dokusu: sağ alttan yayılan çapraz file */
-let netC = null, netH = 0;
-function ag(H) {
- if (!netC || netH !== H) {
-  netC = document.createElement("canvas"); netC.width = W; netC.height = H; netH = H; const n = netC.getContext("2d");
-  n.strokeStyle = "rgba(255,255,255,.07)"; n.lineWidth = 2; const g = 58;
+let netC = null, netH = 0, netR = "";
+function ag(H, renk = "rgba(255,255,255,.07)") {
+ if (!netC || netH !== H || netR !== renk) {
+  netC = document.createElement("canvas"); netC.width = W; netC.height = H; netH = H; netR = renk; const n = netC.getContext("2d");
+  n.strokeStyle = renk; n.lineWidth = 2; const g = 58;
   for (let i = -H; i < W + H; i += g) { n.beginPath(); n.moveTo(i, 0); n.lineTo(i + H, H); n.stroke(); n.beginPath(); n.moveTo(i, H); n.lineTo(i + H, 0); n.stroke(); }
   n.globalCompositeOperation = "destination-in";
   const rg = n.createRadialGradient(W, H, 0, W, H, H * 0.95); rg.addColorStop(0, "rgba(0,0,0,1)"); rg.addColorStop(1, "rgba(0,0,0,0)");
@@ -574,6 +574,34 @@ function ag(H) {
 
 /* ---------- çerçeve ---------- */
 function tema() { return TEMA.find((t) => t.id === S.tema) || TEMA[0]; }
+const temaAd = (t) => t.et || t.ad;
+const vurgu = (th, x0, y0, x1, y1) => { if (!th.ac2) return th.ac; const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, th.ac2); g.addColorStop(1, th.ac); return g; };
+/* Skor Ağı (genel): siyah zemin, köşeden yayılan turuncu ışık, çapraz şeritler, turuncu ağ */
+function skorZemin(th, H, foto) {
+ const k = foto ? 0.7 : 1;
+ let g = c.createRadialGradient(W * 0.96, -H * 0.04, 0, W * 0.96, -H * 0.04, H * 0.62);
+ g.addColorStop(0, hexA(th.ac, 0.5 * k)); g.addColorStop(0.28, hexA(th.ac, 0.16 * k)); g.addColorStop(0.65, hexA(th.ac, 0.04 * k)); g.addColorStop(1, hexA(th.ac, 0));
+ c.fillStyle = g; c.fillRect(0, 0, W, H);
+ g = c.createRadialGradient(0, H, 0, 0, H, W * 0.75);
+ g.addColorStop(0, hexA(th.ac, 0.16 * k)); g.addColorStop(0.5, hexA(th.ac, 0.04 * k)); g.addColorStop(1, hexA(th.ac, 0));
+ c.fillStyle = g; c.fillRect(0, 0, W, H);
+ // çapraz şeritler (sağ üst) ve yansıması (sol alt)
+ const L = Math.min(H * 0.55, 800), e = L * 0.52;
+ const serit = (x0, bw, a, y0, yon) => {
+  const yb = y0 + yon * L, gr = c.createLinearGradient(0, y0, 0, yb);
+  gr.addColorStop(0, hexA(th.ac2, a)); gr.addColorStop(0.25, hexA(th.ac, a * 0.5)); gr.addColorStop(0.7, hexA(th.ac, a * 0.08)); gr.addColorStop(1, hexA(th.ac, 0));
+  c.fillStyle = gr; c.beginPath();
+  c.moveTo(x0, y0); c.lineTo(x0 + bw, y0); c.lineTo(x0 + bw - yon * e, yb); c.lineTo(x0 - yon * e, yb); c.closePath(); c.fill();
+ };
+ c.save(); if (AN != null) c.translate(Math.sin(AN * 0.7) * 22, 0);
+ serit(W * 0.7, W * 0.11, 0.62 * k, 0, 1);
+ serit(W * 0.84, W * 0.03, 0.8 * k, 0, 1);
+ serit(W * 0.9, W * 0.011, 0.75 * k, 0, 1);
+ serit(W * 0.06, W * 0.045, 0.3 * k, H, -1);
+ serit(W * 0.14, W * 0.012, 0.45 * k, H, -1);
+ c.restore();
+ ag(H, hexA(th.ac, 0.13));
+}
 let SAYFA = null, sayfaNo = 0;
 function ciz() {
  const t = T[S.tpl], th = tema(), [H, mt, mb] = FMT[S.fmt];
@@ -600,14 +628,17 @@ function ciz() {
   const g = c.createLinearGradient(0, 0, 0, ph); g.addColorStop(0, hexA(th.b2, 0.7)); g.addColorStop(0.22, hexA(th.b2, 0)); g.addColorStop(0.55, hexA(th.b2, 0.05)); g.addColorStop(0.97, hexA(th.b2, 1)); c.fillStyle = g; c.fillRect(0, 0, W, ph + 2);
   const g2 = c.createLinearGradient(0, 0, W, 0); g2.addColorStop(0, hexA(th.b1, 0.35)); g2.addColorStop(0.5, hexA(th.b1, 0)); c.fillStyle = g2; c.fillRect(0, 0, W, ph);
  }
- // ışık hüzmeleri
- c.save(); if (AN != null) c.translate(Math.sin(AN * 0.7) * 26, 0);
- for (const [x0, bw, a] of [[0.66, 0.1, 0.16], [0.82, 0.05, 0.12]]) {
-  const g = c.createLinearGradient(0, 0, 0, H * 0.6); g.addColorStop(0, hexA(th.ac, a)); g.addColorStop(1, hexA(th.ac, 0));
-  c.fillStyle = g; c.beginPath(); c.moveTo(W * x0, 0); c.lineTo(W * (x0 + bw), 0); c.lineTo(W * (x0 + bw - 0.3), H * 0.6); c.lineTo(W * (x0 - 0.3), H * 0.6); c.closePath(); c.fill();
+ if (th.stil === "skor") skorZemin(th, H, !!ft && !!t.foto);
+ else {
+  // ışık hüzmeleri
+  c.save(); if (AN != null) c.translate(Math.sin(AN * 0.7) * 26, 0);
+  for (const [x0, bw, a] of [[0.66, 0.1, 0.16], [0.82, 0.05, 0.12]]) {
+   const g = c.createLinearGradient(0, 0, 0, H * 0.6); g.addColorStop(0, hexA(th.ac, a)); g.addColorStop(1, hexA(th.ac, 0));
+   c.fillStyle = g; c.beginPath(); c.moveTo(W * x0, 0); c.lineTo(W * (x0 + bw), 0); c.lineTo(W * (x0 + bw - 0.3), H * 0.6); c.lineTo(W * (x0 - 0.3), H * 0.6); c.closePath(); c.fill();
+  }
+  c.restore();
+  ag(H);
  }
- c.restore();
- ag(H);
  // içerik kutusu
  const top = mt + 120, bot = H - mb - 96, av = bot - top, k = Math.min(1, av / t.minH), bh = av / k;
  const pi = an(0.1, 0.4);
@@ -618,11 +649,12 @@ function ciz() {
  p = an(0.05, 0.45); c.save(); c.globalAlpha = p; c.translate(0, 30 * (1 - p)); altCiz(th, H, mb); c.restore();
 }
 function baslikCiz(th, mt) {
- const m = S.marka, lg = resim(m.logo), y = mt, et = up(S.etiket || tema().ad);
+ const m = S.marka, lg = resim(m.logo), y = mt, et = up(S.etiket || temaAd(tema()));
  const pw = et ? Math.min(520, olc(et, "700", 24, "b", 2) + 48) : 0, yer = W - 64 - pw - 40 - 64;
  if (lg) { const k = Math.min(Math.min(320, yer) / lg.naturalWidth, 76 / lg.naturalHeight); c.drawImage(lg, 64, y + 38 - (lg.naturalHeight * k) / 2, lg.naturalWidth * k, lg.naturalHeight * k); }
  else {
-  c.save(); yol(64, y + 6, 64, 64, 15); c.fillStyle = m.renk || "#ff4d2e"; c.fill(); c.clip();
+  c.save(); yol(64, y + 6, 64, 64, 15); c.fillStyle = m.renk || MARKA0; c.fill(); c.clip();
+  const pr = c.createLinearGradient(64, y + 6, 128, y + 70); pr.addColorStop(0, "rgba(255,255,255,.28)"); pr.addColorStop(0.55, "rgba(255,255,255,0)"); pr.addColorStop(1, "rgba(0,0,0,.18)"); c.fillStyle = pr; c.fillRect(64, y + 6, 64, 64);
   c.strokeStyle = "rgba(255,255,255,.9)"; c.lineWidth = 2.4;
   for (let i = -64; i <= 64; i += 16) { c.beginPath(); c.moveTo(64 + i, y + 6); c.lineTo(64 + i + 64, y + 70); c.stroke(); c.beginPath(); c.moveTo(64 + i + 64, y + 6); c.lineTo(64 + i, y + 70); c.stroke(); }
   c.restore();
@@ -631,18 +663,18 @@ function baslikCiz(th, mt) {
   let s = 52; while (olc(a1 + a2, "italic 900", s, "h") > yer - 82 && s > 20) s -= 1;
   yaz(a1, 146, y + 58, { s, w: "italic 900" });
   fnt("italic 900", s, "h"); const w1 = c.measureText(a1).width;
-  if (a2) yaz(a2, 146 + w1, y + 58, { s, w: "italic 900", col: m.renk || "#ff4d2e" });
+  if (a2) yaz(a2, 146 + w1, y + 58, { s, w: "italic 900", col: m.renk || MARKA0 });
  }
  if (et) {
   const s = 24, X = W - 64 - pw;
-  yol(X, y + 14, pw, 50, 25); c.fillStyle = "rgba(0,0,0,.28)"; c.fill(); c.lineWidth = 2; c.strokeStyle = hexA(th.ac, 0.9); c.stroke();
+  yol(X, y + 14, pw, 50, 25); c.fillStyle = th.stil === "skor" ? "rgba(9,9,10,.78)" : "rgba(0,0,0,.28)"; c.fill(); c.lineWidth = 2; c.strokeStyle = th.ac2 ? vurgu(th, X, 0, X + pw, 0) : hexA(th.ac, 0.9); c.stroke();
   yaz(et, X + pw / 2, y + 40, { s, w: "700", f: "b", al: "center", bl: "middle", ls: 2, max: pw - 36 });
  }
 }
 function altCiz(th, H, mb) {
  const y = H - mb - 18;
  c.fillStyle = "rgba(255,255,255,.16)"; c.fillRect(64, y - 50, 952, 2);
- c.fillStyle = th.ac; c.fillRect(64, y - 51, 120, 4);
+ c.fillStyle = vurgu(th, 64, 0, 184, 0); c.fillRect(64, y - 51, 120, 4);
  if (SAYFA && SAYFA.n > 1) {
   const n = SAYFA.n, g = 26, x0 = W / 2 - ((n - 1) * g) / 2;
   for (let i = 0; i < n; i++) { c.beginPath(); c.arc(x0 + i * g, y - 10, i === SAYFA.i ? 7 : 5, 0, 7); c.fillStyle = i === SAYFA.i ? th.ac : "rgba(255,255,255,.35)"; c.fill(); }
@@ -808,7 +840,7 @@ const CIZ = {
   const q = sigdir(d.soz || "", 900, 7, 72, 40, "italic 700", "h");
   const qh = q.ls.length * q.s * 1.1, blok = 150 + qh + 40 + 56 + 40;
   let y = ft ? h - blok : Math.max(0, (h - blok) / 2);
-  c.save(); buyu(an(0.1, 0.5), 60, y + 120, 0.3); yaz("“", -6, y + 210, { s: 300, w: "900", col: th.ac }); c.restore();
+  c.save(); buyu(an(0.1, 0.5), 60, y + 120, 0.3); yaz("“", -6, y + 210, { s: 300, w: "900", col: vurgu(th, 0, y + 110, 0, y + 200) }); c.restore();
   y += 150;
   q.ls.forEach((l, i) => { sira(i, 0.3, 0.1, 0.5); yaz(l, 0, y + q.s * 0.85 + i * q.s * 1.1, { s: q.s, w: "italic 700" }); c.restore(); });
   y += qh + 40;
@@ -1167,7 +1199,7 @@ const CIZ = {
   if (sayi) {
    const ps = an(0.25, 1.2);
    c.save(); c.globalAlpha *= Math.min(1, ps * 3);
-   yaz(sayac(sayi, ps), -4, y + ns * 0.8, { s: ns, w: "900", col: th.ac });
+   yaz(sayac(sayi, ps), -4, y + ns * 0.8, { s: ns, w: "900", col: vurgu(th, 0, y + ns * 0.08, 0, y + ns * 0.8) });
    if (birim) yaz(birim, tw + 18, y + ns * 0.8, { s: 72, w: "italic 800" });
    c.restore(); y += nH;
   }
@@ -1399,7 +1431,7 @@ function etiketler(ek) {
 }
 function golListe(s) { return satir(s).join(", "); }
 const ACIK = {
- sonuc(d) { const m = S.mac; return `MAÇ SONUCU | ${S.etiket || tema().ad}\n\n${m.ev.ad} ${m.es}-${m.ds} ${m.dep.ad}${m.iy ? `  (İY: ${m.iy})` : ""}\n\n${m.evGol ? `⚽ ${m.ev.ad}: ${golListe(m.evGol)}\n` : ""}${m.depGol ? `⚽ ${m.dep.ad}: ${golListe(m.depGol)}\n` : ""}${d.motm ? `⭐ Maçın oyuncusu: ${d.motm}\n` : ""}${m.stad ? `📍 ${m.stad}\n` : ""}\nMaçı nasıl buldunuz? Yorumlara yazın 👇\n\n${etiketler([m.ev.ad, m.dep.ad])}`; },
+ sonuc(d) { const m = S.mac; return `MAÇ SONUCU | ${S.etiket || temaAd(tema())}\n\n${m.ev.ad} ${m.es}-${m.ds} ${m.dep.ad}${m.iy ? `  (İY: ${m.iy})` : ""}\n\n${m.evGol ? `⚽ ${m.ev.ad}: ${golListe(m.evGol)}\n` : ""}${m.depGol ? `⚽ ${m.dep.ad}: ${golListe(m.depGol)}\n` : ""}${d.motm ? `⭐ Maçın oyuncusu: ${d.motm}\n` : ""}${m.stad ? `📍 ${m.stad}\n` : ""}\nMaçı nasıl buldunuz? Yorumlara yazın 👇\n\n${etiketler([m.ev.ad, m.dep.ad])}`; },
  istat(d) { const m = S.mac, r = satir(d.veri).map(parca).filter((x) => x.length >= 3).slice(0, 4).map((x) => `▪️ ${x[0]}: ${x[1]} - ${x[2]}`).join("\n"); return `📊 ${m.ev.ad} ${m.es}-${m.ds} ${m.dep.ad} | Maçın istatistikleri\n\n${r}\n\nSkor maçı yansıttı mı? 🤔\n\n${etiketler([m.ev.ad, m.dep.ad, "istatistik"])}`; },
  macgunu(d) { const m = S.mac; return `🔥 MAÇ GÜNÜ 🔥\n\n${m.ev.ad} 🆚 ${m.dep.ad}\n🗓️ ${m.tarih}\n⏰ ${m.saat}\n${m.stad ? `🏟️ ${m.stad}\n` : ""}${m.kanal ? `📺 ${m.kanal}\n` : ""}\nSkor tahminin ne? Yorumlara bırak 👇\n\n${etiketler([m.ev.ad, m.dep.ad, "maçgünü"])}`; },
  transfer(d) { const ad = `${d.ad} ${d.soyad}`.trim(); return `${d.durum === "RESMİ" ? "✅ RESMİ" : "🚨 " + (d.durum || "TRANSFER")} | ${ad}\n\n${d.eski?.ad || ""} ➡️ ${d.yeni?.ad || ""}\n${d.bonservis ? `💰 Bonservis: ${d.bonservis}\n` : ""}${d.sozlesme ? `📝 Sözleşme: ${d.sozlesme}\n` : ""}${[d.mevki, d.yas ? d.yas + " yaş" : ""].filter(Boolean).length ? `👤 ${[d.mevki, d.yas ? d.yas + " yaş" : "", d.uyruk].filter(Boolean).join(" · ")}\n` : ""}${d.kaynak ? `\nKaynak: ${d.kaynak}\n` : ""}\nBu transfer hakkında ne düşünüyorsunuz? 👇\n\n${etiketler([d.yeni?.ad, ad, "transfer"])}`; },
@@ -1559,7 +1591,8 @@ $("#tabs").addEventListener("click", (e) => {
 $("#tema").innerHTML = TEMA.map((t) => `<option value="${t.id}">${esc(t.ad)}</option>`).join("");
 $("#tema").addEventListener("change", (e) => {
  const eski = tema(); S.tema = e.target.value;
- if (!S.etiket || S.etiket === eski.ad || S.etiket.startsWith(eski.ad + " ")) { S.etiket = S.etiket ? tema().ad + S.etiket.slice(eski.ad.length) : tema().ad; $("#etiket").value = S.etiket; }
+ const yeni = temaAd(tema()), bas = [eski.ad, temaAd(eski)].find((a) => S.etiket === a || S.etiket.startsWith(a + " "));
+ if (!S.etiket || bas) { S.etiket = S.etiket ? yeni + S.etiket.slice(bas.length) : yeni; $("#etiket").value = S.etiket; }
  yenile();
 });
 $("#etiket").addEventListener("input", (e) => { S.etiket = e.target.value; yenile(); });
@@ -1787,7 +1820,7 @@ $("#kopya").addEventListener("click", async () => {
 });
 $("#yenile").addEventListener("click", () => acikYaz(true));
 function aciklamaVerisi() {
- const t = T[S.tpl], d = S.d[S.tpl], o = { tur: t.ad, etiket: S.etiket, turnuva: tema().ad };
+ const t = T[S.tpl], d = S.d[S.tpl], o = { tur: t.ad, etiket: S.etiket, turnuva: temaAd(tema()) };
  for (const [k, , tip] of t.alan) { if (tip === "img" || tip === "range") continue; const v = get(k); o[k.replace("m.", "")] = v && typeof v === "object" ? v.ad : v; }
  void d; return o;
 }
