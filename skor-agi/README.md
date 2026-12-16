@@ -20,7 +20,7 @@ Spor sayfası için Instagram ve TikTok gönderileri hazırlayan editör. Tek do
 - Gerçek logolar (toplam 77): 2026-27 Süper Lig'in 18 kulübü, 1. Lig'in 20 kulübü, bilinen 2. Lig kulüpleri (Adana Demirspor, Ankaragücü, Eskişehirspor, Altay vb.), büyük Avrupa kulüpleri ve A Milli Takım. Tarayıcı Wikipedia'dan yükler, Marka bölümünden kapatılabilir. Logo yüklenemezse takım renkleriyle arma çizilir.
 - Takım adı Türkçe karakter olmadan ya da "FK, SK" gibi eklerle yazılsa da tanınır: "Corum FK", "Amed SK", "BB Erzurumspor", "Keciorengucu" doğru logoyu bulur.
 - Kendi yüklediğin logo her zaman önce gelir ve bütün şablonlarda kullanılır.
-- Arka plan ve oyuncu fotoğrafı; fotoğrafın konumu ve karartması ayarlanabilir
+- Bütün şablonlara isteğe bağlı arka plan fotoğrafı; fotoğrafın dikey konumu ve karartması ayarlanabilir. Transfer, son dakika, söz ve biliyor muydunuz kartlarında fotoğraf üstte durur ya da "Fotoğraf yerleşimi" ile tam arka plana alınır.
 - Marka: sayfa adı, kullanıcı adı, alt bilgi, marka rengi, kendi logon
 - Gönderi verilerinden hazırlanan açıklama metni ve hashtag'ler (Kopyala düğmesi)
 - Geri al (Ctrl+Z), örneğe dön, tarayıcıda otomatik kayıt

@@ -463,6 +463,20 @@ const T = {
    baslik: "Maç sonucu", bilgi: "EuroLeague · 14. Hafta · Sinan Erdem", ceyrek: "22-18, 25-20, 19-24, 22-19",
    veri: "D. Arslan | Anadolu Efes | 24 | 6 | 5\nM. Kaya | Fenerbahçe | 21 | 4 | 7\nS. Demir | Anadolu Efes | 14 | 11 | 2", foto: "", odak: 40, karart: 74 } },
 };
+// Her şablonda isteğe bağlı arka plan fotoğrafı: eksik fotoğraf alanlarını tamamla
+for (const t of Object.values(T)) {
+ const yer = (a) => t.alan.findIndex((x) => x[0] === a);
+ let i = yer("foto");
+ if (i < 0) { t.alan.push(["foto", "Arka plan fotoğrafı", "img"]); i = t.alan.length - 1; }
+ const ekle = (f) => { if (yer(f[0]) < 0) t.alan.splice(++i, 0, f); else i = yer(f[0]); };
+ if (t.foto === "ust") ekle(["yerlesim", "Fotoğraf yerleşimi", "select", ["Üstte", "Tam arka plan"]]);
+ ekle(["odak", "Fotoğraf dikey konumu", "range"]);
+ ekle(["karart", "Fotoğraf karartması", "range"]);
+ if (!t.foto) t.foto = "tam";
+ // kaydırıcı ile çizimin aynı varsayılanı kullanması için
+ if (t.ornek.odak == null) t.ornek.odak = 40;
+ if (t.ornek.karart == null) t.ornek.karart = t.foto === "ust" ? 70 : 80;
+}
 const GRUP = [["Maç", ["macgunu", "kadro", "anlik", "sonuc", "istat", "h2h", "tahmin"]], ["Lig", ["sonuclar", "takvim", "tablo", "gol", "onbir"]], ["Gündem", ["haber", "transfer", "transferler", "alinti", "bilgi", "kars"]], ["Basketbol", ["basket"]]];
 const MAC0 = { ev: { ad: "Galatasaray", kisa: "GS", r1: "#a90432", r2: "#fdb912", logo: "" }, dep: { ad: "Fenerbahçe", kisa: "FB", r1: "#0b2a6f", r2: "#ffe100", logo: "" },
  es: "2", ds: "1", iy: "1-0", evGol: "K. Yılmaz 23'\nE. Demir 71' (P)", depGol: "A. Kaya 58'", tarih: "Cumartesi, 19 Aralık 2026", saat: "20:00", stad: "RAMS Park", kanal: "beIN SPORTS 1", hafta: "Süper Lig · 16. Hafta" };
@@ -673,18 +687,19 @@ function ciz() {
  const ft = resim(d.foto);
  const glow = () => { const g = c.createRadialGradient(W * 0.15, H * 0.05, 0, W * 0.15, H * 0.05, H * 1.05); g.addColorStop(0, th.b1); g.addColorStop(1, hexA(th.b1, 0)); c.fillStyle = g; c.fillRect(0, 0, W, H); };
  glow();
- if (ft && t.foto === "tam") {
+ const fm = t.foto === "ust" && d.yerlesim === "Tam arka plan" ? "tam" : t.foto;
+ if (ft && fm === "tam") {
   kapla(ft, 0, 0, W, H, (d.odak ?? 40) / 100, z);
   c.fillStyle = hexA(th.b2, (d.karart ?? 70) / 100); c.fillRect(0, 0, W, H);
   const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, hexA(th.b2, 0.55)); g.addColorStop(0.3, hexA(th.b2, 0)); g.addColorStop(0.75, hexA(th.b2, 0.1)); g.addColorStop(1, hexA(th.b2, 0.9)); c.fillStyle = g; c.fillRect(0, 0, W, H);
- } else if (ft && t.foto === "ust") {
+ } else if (ft && fm === "ust") {
   const ph = H * (S.fmt === "9x16" ? 0.6 : S.fmt === "1x1" ? 0.62 : 0.66);
   c.fillStyle = th.b2; c.fillRect(0, 0, W, H);
   kapla(ft, 0, 0, W, ph, (d.odak ?? 30) / 100, z);
   const g = c.createLinearGradient(0, 0, 0, ph); g.addColorStop(0, hexA(th.b2, 0.7)); g.addColorStop(0.22, hexA(th.b2, 0)); g.addColorStop(0.55, hexA(th.b2, 0.05)); g.addColorStop(0.97, hexA(th.b2, 1)); c.fillStyle = g; c.fillRect(0, 0, W, ph + 2);
   const g2 = c.createLinearGradient(0, 0, W, 0); g2.addColorStop(0, hexA(th.b1, 0.35)); g2.addColorStop(0.5, hexA(th.b1, 0)); c.fillStyle = g2; c.fillRect(0, 0, W, ph);
  }
- if (th.stil === "skor") skorZemin(th, H, !!ft && !!t.foto);
+ if (th.stil === "skor") skorZemin(th, H, !!ft);
  else {
   // ışık hüzmeleri
   c.save(); if (AN != null) c.translate(Math.sin(AN * 0.7) * 26, 0);
@@ -1564,7 +1579,9 @@ function alanHTML([k, label, tip, ek]) {
 function formCiz() {
  const t = T[S.tpl];
  $("#ftitle").textContent = t.ad;
- form.innerHTML = t.alan.filter(([k]) => !((k === "odak" || k === "karart") && !S.d[S.tpl].foto)).map(alanHTML).join("") + `<datalist id="takimlar">${TAKIM.map((x) => `<option value="${esc(x[0])}">`).join("")}</datalist>`;
+ const dd = S.d[S.tpl], tamMi = t.foto !== "ust" || dd.yerlesim === "Tam arka plan";
+ // fotoğraf ayarları yalnızca fotoğraf seçilince; karartma yalnızca tam arka planda
+ form.innerHTML = t.alan.filter(([k]) => !(["odak", "karart", "yerlesim"].includes(k) && !dd.foto) && !(k === "karart" && !tamMi)).map(alanHTML).join("") + `<datalist id="takimlar">${TAKIM.map((x) => `<option value="${esc(x[0])}">`).join("")}</datalist>`;
  for (const b of document.querySelectorAll(".chip")) b.setAttribute("aria-pressed", b.dataset.v === S.tpl);
  for (const b of document.querySelectorAll("#fmt button")) b.setAttribute("aria-pressed", b.dataset.v === S.fmt);
  $("#tema").value = S.tema; $("#etiket").value = S.etiket;
@@ -1599,6 +1616,7 @@ form.addEventListener("input", (e) => {
  if (fs && el.dataset.p) takimAyarla(fs.dataset.k, el.dataset.p, el.value);
  else if (el.dataset.k) set(el.dataset.k, el.type === "range" ? +el.value : el.value);
  yenile();
+ if (el.dataset.k === "yerlesim") formCiz();
 });
 form.addEventListener("change", async (e) => {
  const el = e.target; if (el.type !== "file" || !el.files[0]) return;
