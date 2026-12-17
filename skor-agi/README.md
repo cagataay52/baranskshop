@@ -2,6 +2,18 @@
 
 Spor sayfası için Instagram ve TikTok gönderileri hazırlayan editör. Tek dosyadır (`index.html`) ve kurulum gerektirmeden tarayıcıda çalışır.
 
+## Giriş
+Sayfa açılınca kullanıcı adı ve şifre ister. Kullanıcı adları ve şifre dosyada açık yazmaz; yalnızca SHA-256 özetleri durur (`GIRIS_OZET`). "Bu cihazda beni hatırla" işaretliyse giriş o tarayıcıda kalır, değilse sekme kapanınca biter. Üst çubuktaki **Çıkış** düğmesi oturumu kapatır; taslaklar ve ayarlar silinmez. Beş yanlış denemeden sonra 30 saniye beklenir.
+
+Bu kapı yalnızca sayfaya rastgele girenleri durdurur. GitHub Pages herkese açık bir sunucudur: dosya indirilip tarayıcı araçlarıyla kapı aşılabilir. Gerçek koruma için sayfa, sunucu tarafında giriş isteyen bir yerde barındırılmalıdır (örneğin gizli depo ve Cloudflare Pages ile Cloudflare Access).
+
+Kullanıcı ya da şifre değiştirmek için tarayıcı konsolunda özeti hesaplayıp `GIRIS_OZET` listesine yazın:
+```js
+crypto.subtle.digest("SHA-256", new TextEncoder().encode("skoragi|kullanici|sifre"))
+  .then(b => console.log([...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("")))
+```
+Kullanıcı adı küçük harfle ve Türkçe karakterler sadeleştirilerek yazılır (ç→c, ğ→g, ı→i, ö→o, ş→s, ü→u).
+
 ## Şablonlar (25)
 - **Maç:** maç günü · kadroda olmayacaklar (sakat, cezalı, şüpheli oyuncular) · ilk 11 (kadro, forma numaraları, yedekler) · anlık kart (gol, penaltı, kırmızı kart, ilk yarı, maç başladı, sakatlık, VAR, değişiklik) · maç sonucu (maçın oyuncusu isteğe bağlı) · maç istatistikleri · rakiple geçmiş (genel tablo, son 5 maç, iki takımın formu) · skor tahmini (boş tahmin, anket sonucu ya da kazanma ihtimali)
 - **Lig:** haftanın sonuçları · maç takvimi · puan tablosu · zirve yarışı (puan farkı, form, sıradaki maçlar) · gol krallığı · haftanın 11'i · haftanın golü anketi (oylama ya da sonuç)

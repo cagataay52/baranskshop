@@ -8,6 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,600;1,700;1,800;1,900&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
+<script>
+// Giriş: yalnızca izin verilen kullanıcılar. Şifre sayfada açık yazılmaz; yalnızca "skoragi|kullanıcı|şifre" metninin SHA-256 özeti durur.
+window.GIRIS_OZET = ["600fb19ce4371cd6a89624f9c7a2ff657a90f15fd831230ba97e2fb835f7b7f6", "f06ae62464b6fe34f723d4487d8e925fa442ed2a66504870b9a46abcb6179afd"];
+(function () { var t = ""; try { t = localStorage.getItem("skoragi-giris") || sessionStorage.getItem("skoragi-giris") || ""; } catch (e) {} var c = window.claude && typeof window.claude.use === "function"; if (!c && window.GIRIS_OZET.indexOf(t) < 0) document.documentElement.classList.add("kilitli"); })();
+</script>
 <style>
 :root{color-scheme:dark;--bg:#0c0d10;--p:#14161b;--p2:#1c1f26;--ln:#2b2f39;--ink:#f3f4f6;--mut:#a0a6b1;--ac:#ff4d2e;--ok:#2bd17e}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
@@ -99,15 +104,38 @@ input:disabled{opacity:.45;cursor:not-allowed}
 }
 @media(max-width:480px){.btn .t{display:none}.btn{padding:0 12px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+#giris{display:none}
+html.kilitli body>*:not(#giris){display:none!important}
+html.kilitli #giris{display:grid;min-height:100vh;min-height:100dvh;place-items:center;padding:24px 16px;box-sizing:border-box}
+#giris form{width:min(380px,100%);display:grid;gap:14px;background:var(--p);border:1px solid var(--ln);border-radius:16px;padding:26px 22px;box-sizing:border-box}
+#giris .f{grid-column:auto}
+#giris h1{margin:6px 0 0;font:800 30px/1.1 "Barlow Condensed",Arial,sans-serif;letter-spacing:.3px}
+#giris p{margin:0;color:var(--mut);font-size:15px}
+#giris .chk{display:flex;align-items:center;gap:8px}
+#giris .btn{width:100%}
+#g-hata{color:#ff8a7a;font-size:14px;min-height:1.4em}
 </style>
 </head>
 <body>
+<div id="giris">
+ <form id="giris-f" novalidate>
+  <div class="brand"><div class="mk"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6"><path d="M0 6l14 14M0 12l8 8M6 0l14 14M12 0l8 8M20 6L6 20M20 12l-8 8M14 0L0 14M8 0L0 8"/></svg></div><b>SKOR <span>AĞI</span></b></div>
+  <h1>İçerik editörü</h1>
+  <p>Devam etmek için giriş yap.</p>
+  <label class="f"><span>Kullanıcı adı</span><input id="g-ad" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+  <label class="f"><span>Şifre</span><input id="g-sifre" name="password" type="password" autocomplete="current-password"></label>
+  <label class="chk"><input type="checkbox" id="g-hatirla" checked> Bu cihazda beni hatırla</label>
+  <button class="btn pri" type="submit">Giriş yap</button>
+  <p id="g-hata" role="alert"></p>
+ </form>
+</div>
 <claude-header>
  <div class="brand"><div class="mk"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6"><path d="M0 6l14 14M0 12l8 8M6 0l14 14M12 0l8 8M20 6L6 20M20 12l-8 8M14 0L0 14M8 0L0 8"/></svg></div><b>SKOR <span>AĞI</span></b><small>İçerik editörü</small></div>
  <button class="btn" id="geri" title="Geri al (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg><span class="t">Geri al</span></button>
  <button class="btn" id="ornek" title="Bu şablonu örnek veriye döndür"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 109-9 9.7 9.7 0 00-6.7 2.8L3 8"/><path d="M3 3v5h5"/></svg><span class="t">Örneğe dön</span></button>
  <button class="btn" id="paylas" hidden title="Telefonda Instagram, TikTok ya da WhatsApp'a gönder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span class="t">Paylaş</span></button>
  <button class="btn pri" id="indir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span id="indir-t">PNG indir</span></button>
+ <button class="btn" id="cikis" hidden title="Çıkış yap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span class="t">Çıkış</span></button>
 </claude-header>
 
 <nav class="tabs" id="tabs" aria-label="Şablonlar"></nav>
@@ -223,6 +251,36 @@ input:disabled{opacity:.45;cursor:not-allowed}
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script>
+// Giriş ekranı. Not: bu kapı yalnızca bağlantıyı bulan sıradan ziyaretçiyi durdurur; sayfanın kodu GitHub'da açıktır.
+(function () {
+ const ANAHTAR = "skoragi-giris", AD = "skoragi-giris-ad", html = document.documentElement, $ = (q) => document.querySelector(q);
+ if (window.claude && typeof window.claude.use === "function") { html.classList.remove("kilitli"); return; } // Claude içindeki sürüm zaten yalnızca sahibine açık
+ const oku = (k) => { try { return localStorage.getItem(k) || sessionStorage.getItem(k) || ""; } catch (e) { return ""; } };
+ const cikisGoster = () => { const b = $("#cikis"), ad = oku(AD); b.hidden = false; b.title = (ad ? ad + " · " : "") + "Çıkış yap"; };
+ if (!html.classList.contains("kilitli")) { cikisGoster(); }
+ else setTimeout(() => $("#g-ad").focus(), 0);
+ $("#cikis").addEventListener("click", () => { for (const st of [localStorage, sessionStorage]) try { st.removeItem(ANAHTAR); st.removeItem(AD); } catch (e) {} location.reload(); });
+ const katla = (x) => String(x || "").trim().toLocaleLowerCase("tr-TR").replace(/[çğıöşü]/g, (m) => ({ ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" })[m]);
+ const ozet = async (x) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+ let yanlis = 0, bekleSon = 0;
+ $("#giris-f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const hata = $("#g-hata"), ad = katla($("#g-ad").value), sifre = $("#g-sifre").value;
+  if (Date.now() < bekleSon) { hata.textContent = `Çok fazla yanlış deneme. ${Math.ceil((bekleSon - Date.now()) / 1000)} saniye sonra tekrar dene.`; return; }
+  if (!ad || !sifre) { hata.textContent = "Kullanıcı adını ve şifreyi yaz."; return; }
+  let h; try { h = await ozet(`skoragi|${ad}|${sifre}`); } catch (er) { hata.textContent = "Bu tarayıcı girişi desteklemiyor; sayfayı https:// ile başlayan adresten aç."; return; }
+  if (!window.GIRIS_OZET.includes(h)) {
+   if (++yanlis >= 5) { yanlis = 0; bekleSon = Date.now() + 30000; }
+   hata.textContent = "Kullanıcı adı ya da şifre yanlış."; $("#g-sifre").value = ""; $("#g-sifre").focus(); return;
+  }
+  const st = $("#g-hatirla").checked ? localStorage : sessionStorage;
+  try { st.setItem(ANAHTAR, h); st.setItem(AD, ad); } catch (er) {}
+  hata.textContent = ""; $("#g-sifre").value = "";
+  html.classList.remove("kilitli"); cikisGoster(); window.dispatchEvent(new Event("skoragi-acildi"));
+ });
+})();
+</script>
 <script>
 {
 /* ---------- sabitler ---------- */
@@ -2259,6 +2317,7 @@ $("#zemin").addEventListener("change", (e) => { S.zemin = e.target.value; yenile
 $("#cik").addEventListener("change", (e) => { S.cik = { ...(S.cik || {}), on: e.target.checked }; yenile(true); });
 $("#cik-yer").addEventListener("change", (e) => { S.cik = { ...(S.cik || {}), yer: e.target.value }; yenile(); });
 window.addEventListener("resize", () => { if (AN == null) cikKilavuz(); });
+window.addEventListener("skoragi-acildi", () => ciz());
 $("#ornek").addEventListener("click", () => {
  S.d[S.tpl] = JSON.parse(JSON.stringify(T[S.tpl].ornek));
  if (T[S.tpl].alan.some(([k]) => k.startsWith("m."))) S.mac = JSON.parse(JSON.stringify(MAC0));
