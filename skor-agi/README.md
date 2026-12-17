@@ -3,7 +3,7 @@
 Spor sayfası için Instagram ve TikTok gönderileri hazırlayan editör. Tek dosyadır (`index.html`) ve kurulum gerektirmeden tarayıcıda çalışır.
 
 ## Şablonlar (19)
-- **Maç:** maç günü · ilk 11 (kadro, forma numaraları, yedekler) · anlık kart (gol, penaltı, kırmızı kart, ilk yarı, maç başladı, sakatlık, VAR, değişiklik) · maç sonucu · maç istatistikleri · rakiple geçmiş (genel tablo, son 5 maç, iki takımın formu) · skor tahmini (boş tahmin, anket sonucu ya da kazanma ihtimali)
+- **Maç:** maç günü · ilk 11 (kadro, forma numaraları, yedekler) · anlık kart (gol, penaltı, kırmızı kart, ilk yarı, maç başladı, sakatlık, VAR, değişiklik) · maç sonucu (maçın oyuncusu isteğe bağlı) · maç istatistikleri · rakiple geçmiş (genel tablo, son 5 maç, iki takımın formu) · skor tahmini (boş tahmin, anket sonucu ya da kazanma ihtimali)
 - **Lig:** haftanın sonuçları · maç takvimi · puan tablosu · gol krallığı · haftanın 11'i
 - **Gündem:** son dakika · transfer (gerçekleşme ihtimali ölçeğiyle) · transfer özeti · söz · biliyor muydunuz / rekor · oyuncu karşılaştırma
 - **Basketbol:** maç sonucu, çeyrek skorları ve öne çıkan oyuncular
