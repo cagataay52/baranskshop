@@ -65,6 +65,7 @@ fieldset legend{padding:0 6px;font-weight:700;font-size:15px}
 .cap{width:100%;min-height:220px}
 .chk{min-height:44px;cursor:pointer;font-size:15px}
 .chk input{width:22px;height:22px;accent-color:var(--ac);margin:0}
+input:disabled{opacity:.45;cursor:not-allowed}
 .logos{display:flex;flex-wrap:wrap;gap:8px}
 .logo{display:flex;align-items:center;gap:6px;border:1px solid var(--ln);border-radius:10px;padding:4px 4px 4px 4px;background:var(--p2);font-size:14px}
 .logo button{min-height:36px;min-width:36px;border:0;background:transparent;color:var(--mut);cursor:pointer;border-radius:8px}
@@ -142,6 +143,7 @@ fieldset legend{padding:0 6px;font-weight:700;font-size:15px}
     <label class="f h"><span>Renk teması</span><select id="tema"></select></label>
     <label class="f h"><span>Sağ üst etiket</span><input id="etiket" type="text" placeholder="Süper Lig · 16. Hafta"></label>
    </div>
+   <label class="row chk"><input type="checkbox" id="etiket-goster"> Sağ üst etiketi göster</label>
   </div>
 
   <div class="sec" id="api-sec">
@@ -487,7 +489,7 @@ function varsayilan() {
  const d = {}; for (const k in T) d[k] = JSON.parse(JSON.stringify(T[k].ornek));
  return { tpl: "sonuc", fmt: "4x5", tema: "superlig", etiket: "Süper Lig · 16. Hafta",
   marka: { ad: "Skor Ağı", kul: "@skoragi", alt: "#SkorAğı", renk: MARKA0, logo: "", gercekLogo: true }, mac: JSON.parse(JSON.stringify(MAC0)), d, logos: {}, vlogo: {}, api: { lig: 203, sezon: buSezon(), rss: RSS0 },
-  kar: { on: false, kapak: true, n: {} }, vsure: 6 };
+  kar: { on: false, kapak: true, n: {} }, vsure: 6, etiketGoster: true };
 }
 
 /* ---------- durum ve kayıt ---------- */
@@ -720,7 +722,7 @@ function ciz() {
  p = an(0.05, 0.45); c.save(); c.globalAlpha = p; c.translate(0, 30 * (1 - p)); altCiz(th, H, mb); c.restore();
 }
 function baslikCiz(th, mt) {
- const m = S.marka, lg = resim(m.logo), y = mt, et = up(S.etiket || temaAd(tema()));
+ const m = S.marka, lg = resim(m.logo), y = mt, et = S.etiketGoster === false ? "" : up(S.etiket || temaAd(tema()));
  const pw = et ? Math.min(520, olc(et, "700", 24, "b", 2) + 48) : 0, yer = W - 64 - pw - 40 - 64;
  if (lg) { const k = Math.min(Math.min(320, yer) / lg.naturalWidth, 76 / lg.naturalHeight); c.drawImage(lg, 64, y + 38 - (lg.naturalHeight * k) / 2, lg.naturalWidth * k, lg.naturalHeight * k); }
  else {
@@ -1585,6 +1587,7 @@ function formCiz() {
  for (const b of document.querySelectorAll(".chip")) b.setAttribute("aria-pressed", b.dataset.v === S.tpl);
  for (const b of document.querySelectorAll("#fmt button")) b.setAttribute("aria-pressed", b.dataset.v === S.fmt);
  $("#tema").value = S.tema; $("#etiket").value = S.etiket;
+ $("#etiket-goster").checked = S.etiketGoster !== false; $("#etiket").disabled = S.etiketGoster === false;
  $("#m-ad").value = S.marka.ad; $("#m-kul").value = S.marka.kul; $("#m-alt").value = S.marka.alt; $("#m-renk").value = S.marka.renk;
  $("#m-gercek").checked = S.marka.gercekLogo !== false;
  $("#m-logo-th").style.backgroundImage = IMG[S.marka.logo] ? `url(${IMG[S.marka.logo]})` : "";
@@ -1670,6 +1673,7 @@ $("#tema").addEventListener("change", (e) => {
  yenile();
 });
 $("#etiket").addEventListener("input", (e) => { S.etiket = e.target.value; yenile(); });
+$("#etiket-goster").addEventListener("change", (e) => { S.etiketGoster = e.target.checked; $("#etiket").disabled = !e.target.checked; yenile(); });
 $("#fmt").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; S.fmt = b.dataset.v; yenile(true); });
 for (const [id, k] of [["m-ad", "ad"], ["m-kul", "kul"], ["m-alt", "alt"], ["m-renk", "renk"]]) $("#" + id).addEventListener("input", (e) => { S.marka[k] = e.target.value; yenile(); });
 $("#m-logo").addEventListener("change", async (e) => { const f = e.target.files[0]; if (!f) return; const id = await yukle(f, 800, true); if (id) { S.marka.logo = id; yenile(true); } e.target.value = ""; });
@@ -1852,14 +1856,14 @@ $("#t-kaydet").addEventListener("click", () => {
  const k = document.createElement("canvas"); k.width = 96; k.height = Math.round((96 * cv.height) / cv.width); k.getContext("2d").drawImage(cv, 0, 0, k.width, k.height);
  let th = ""; try { th = k.toDataURL("image/jpeg", 0.7); } catch (e) {}
  const mac = T[S.tpl].alan.some(([x]) => x.startsWith("m."));
- TASLAK.unshift({ id: "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ad, t: Date.now(), tpl: S.tpl, fmt: S.fmt, tema: S.tema, etiket: S.etiket, d: JSON.parse(JSON.stringify(S.d[S.tpl])), mac: mac ? JSON.parse(JSON.stringify(S.mac)) : null, th });
+ TASLAK.unshift({ id: "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ad, t: Date.now(), tpl: S.tpl, fmt: S.fmt, tema: S.tema, etiket: S.etiket, etiketGoster: S.etiketGoster !== false, d: JSON.parse(JSON.stringify(S.d[S.tpl])), mac: mac ? JSON.parse(JSON.stringify(S.mac)) : null, th });
  TASLAK = TASLAK.slice(0, 40); taslakYaz(); $("#t-ad").value = ""; taslakCiz(); toast("Taslak kaydedildi.");
 });
 $("#taslaklar").addEventListener("click", (e) => {
  const a = e.target.closest("[data-ac]"), sl = e.target.closest("[data-tsil]");
  if (a) {
   const t = TASLAK.find((x) => x.id === a.dataset.ac); if (!t || !T[t.tpl]) return;
-  S.tpl = t.tpl; if (FMT[t.fmt]) S.fmt = t.fmt; S.tema = t.tema || S.tema; S.etiket = t.etiket ?? S.etiket;
+  S.tpl = t.tpl; if (FMT[t.fmt]) S.fmt = t.fmt; S.tema = t.tema || S.tema; S.etiket = t.etiket ?? S.etiket; if (typeof t.etiketGoster === "boolean") S.etiketGoster = t.etiketGoster;
   S.d[t.tpl] = { ...JSON.parse(JSON.stringify(T[t.tpl].ornek)), ...JSON.parse(JSON.stringify(t.d)) };
   if (t.mac) S.mac = { ...S.mac, ...JSON.parse(JSON.stringify(t.mac)) };
   sayfaNo = 0; capElle = false; yenile(true); acikYaz(true); toast(`"${t.ad}" açıldı. Vazgeçersen Geri al.`);

@@ -22,6 +22,7 @@ Spor sayfası için Instagram ve TikTok gönderileri hazırlayan editör. Tek do
 - Kendi yüklediğin logo her zaman önce gelir ve bütün şablonlarda kullanılır.
 - Bütün şablonlara isteğe bağlı arka plan fotoğrafı; fotoğrafın dikey konumu ve karartması ayarlanabilir. Transfer, son dakika, söz ve biliyor muydunuz kartlarında fotoğraf üstte durur ya da "Fotoğraf yerleşimi" ile tam arka plana alınır.
 - Marka: sayfa adı, kullanıcı adı, alt bilgi, marka rengi, kendi logon
+- Sağ üst etiket isteğe bağlı: "Sağ üst etiketi göster" kutucuğu kapatılınca görselde etiket çıkmaz.
 - Gönderi verilerinden hazırlanan açıklama metni ve hashtag'ler (Kopyala düğmesi)
 - Geri al (Ctrl+Z), örneğe dön, tarayıcıda otomatik kayıt
 - PNG olarak dışa aktarma
