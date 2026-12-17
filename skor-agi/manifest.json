@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Skor Ağı içerik editörü",
+  "short_name": "Skor Ağı",
+  "description": "Instagram ve TikTok için maç, lig ve transfer gönderileri hazırlayan editör.",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0c0d10",
+  "theme_color": "#0c0d10",
+  "categories": ["sports", "photo", "productivity"],
+  "icons": [
+    { "src": "ikon/ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ikon/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "ikon/ikon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

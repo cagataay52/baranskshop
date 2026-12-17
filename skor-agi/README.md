@@ -1,6 +1,6 @@
 # Skor Ağı içerik editörü
 
-Spor sayfası için Instagram ve TikTok gönderileri hazırlayan editör. Tek dosyadır (`index.html`) ve kurulum gerektirmeden tarayıcıda çalışır.
+Spor sayfası için Instagram ve TikTok gönderileri hazırlayan editör. Asıl dosya `index.html`'dir ve kurulum gerektirmeden tarayıcıda çalışır; yanındaki `manifest.json`, `sw.js` ve `ikon/` ana ekrana ekleme içindir.
 
 ## Giriş
 Sayfa açılınca kullanıcı adı ve şifre ister. Kullanıcı adları ve şifre dosyada açık yazmaz; yalnızca SHA-256 özetleri durur (`GIRIS_OZET`). "Bu cihazda beni hatırla" işaretliyse giriş o tarayıcıda kalır, değilse sekme kapanınca biter. Üst çubuktaki **Çıkış** düğmesi oturumu kapatır; taslaklar ve ayarlar silinmez. Beş yanlış denemeden sonra 30 saniye beklenir.
@@ -13,6 +13,15 @@ crypto.subtle.digest("SHA-256", new TextEncoder().encode("skoragi|kullanici|sifr
   .then(b => console.log([...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("")))
 ```
 Kullanıcı adı küçük harfle ve Türkçe karakterler sadeleştirilerek yazılır (ç→c, ğ→g, ı→i, ö→o, ş→s, ü→u).
+
+## Ana ekrana ekleme (Android ve iPhone)
+- Telefonda giriş yapınca altta "Skor Ağı'nı ana ekrana ekle" şeridi çıkar. Kapatılırsa 30 gün gösterilmez; üst çubuktaki telefon simgeli düğme her zaman durur.
+- **Android** (Chrome, Edge, Samsung İnternet): **Ekle**'ye basınca tarayıcının kendi yükleme penceresi açılır. Açılmazsa menüden nasıl ekleneceği gösterilir.
+- **iPhone ve iPad:** Apple sitelerin kendiliğinden eklemesine izin vermez; **Paylaş → Ana Ekrana Ekle** adımları resimli gösterilir. Ana ekrandaki uygulama Safari'den ayrı saklar: orada bir kez giriş gerekir, Safari'deki taslaklar taşınmaz.
+- **Instagram ve TikTok'un içindeki tarayıcı** ana ekrana ekleyemez; önce sayfayı tarayıcıda açma adımı gösterilir.
+- **Bilgisayar:** Chrome ve Edge'de üst çubukta **Uygulamayı yükle** düğmesi çıkar.
+- Ana ekrandan açılınca adres çubuğu olmadan, tam ekran açılır. İnternet yoksa son açılan sürüm açılır (canlı veri, logolar ve yazı tipleri için internet gerekir).
+- Dosyalar: `manifest.json` (ad, renkler, simgeler), `ikon/` (simgeler), `sw.js` (her açılışta önce yeni sürümü alır, yalnızca bu klasördeki dosyaları saklar).
 
 ## Şablonlar (25)
 - **Maç:** maç günü · kadroda olmayacaklar (sakat, cezalı, şüpheli oyuncular) · ilk 11 (kadro, forma numaraları, yedekler) · anlık kart (gol, penaltı, kırmızı kart, ilk yarı, maç başladı, sakatlık, VAR, değişiklik) · maç sonucu (maçın oyuncusu isteğe bağlı) · maç istatistikleri · rakiple geçmiş (genel tablo, son 5 maç, iki takımın formu) · skor tahmini (boş tahmin, anket sonucu ya da kazanma ihtimali)

@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skor Ağı içerik editörü</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0c0d10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Skor Ağı">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="ikon/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="ikon/ikon-192.png">
 <meta name="claude:search" content="Futbol ve spor sayfaları için Instagram ve TikTok gönderi editörü; API-Football anahtarıyla puan tablosu, sonuçlar, fikstür, gol krallığı, kadro, rakiple geçmiş ve maç detaylarını otomatik çekebilir, RSS'ten son dakika haberi alır. Maç sonucu, maç günü, kadroda olmayacaklar, anlık gol ve kırmızı kart kartı, ilk 11, istatistik, skor tahmini, transfer, transfer özeti, son dakika, söz, biliyor muydunuz, oyuncu karşılaştırma, oyuncu sezon kartı, maç takvimi, haftanın sonuçları, puan tablosu (lige göre renkli bölgeler), zirve yarışı, gol krallığı, haftanın 11'i, haftanın golü anketi, kupa ağacı, UEFA ülke puanı ve basketbol şablonlarını doldurup 4:5, 1:1 veya 9:16 PNG, sesli MP4 video ya da karusel ZIP olarak indirirsin. Hazır stadyum ve çim zeminleri, filigran, hikâye çıkartma alanı, tek tıkla maç paketi, taslak kaydetme, toplu kart üretme ve telefonda doğrudan paylaşma vardır. Sosyal medya şablon oluşturucu, maç kartı tasarımcısı.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -114,6 +123,23 @@ html.kilitli #giris{display:grid;min-height:100vh;min-height:100dvh;place-items:
 #giris .chk{display:flex;align-items:center;gap:8px}
 #giris .btn{width:100%}
 #g-hata{color:#ff8a7a;font-size:14px;min-height:1.4em}
+#kur-serit{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 12px;background:var(--p);border:1px solid var(--ln);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.55)}
+#kur-serit .kt{flex:1;display:grid;line-height:1.25}
+#kur-serit .kt b{font-size:15px}
+#kur-serit .kt small{color:var(--mut);font-size:13px}
+#kur-serit .btn{min-height:42px;padding:0 14px}
+#kur-serit #kur-kapat{width:42px;padding:0;background:transparent;border-color:transparent;color:var(--mut)}
+#kur-pencere{border:1px solid var(--ln);border-radius:16px;background:var(--p);color:var(--ink);padding:0;width:min(420px,calc(100% - 24px));max-height:calc(100dvh - 24px)}
+#kur-pencere::backdrop{background:rgba(0,0,0,.65)}
+#kur-pencere form{display:grid;gap:16px;padding:22px 20px}
+#kur-pencere h2{margin:0;font:800 28px/1.1 "Barlow Condensed",Arial,sans-serif;letter-spacing:.3px}
+#kur-adim{margin:0;padding:0;list-style:none;display:grid;gap:14px;counter-reset:a}
+#kur-adim li{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start;counter-increment:a;line-height:1.45}
+#kur-adim li::before{content:counter(a);width:30px;height:30px;border-radius:50%;background:var(--ac);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.kur-ik{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 4px;border-radius:7px;background:var(--p2);border:1px solid var(--ln);vertical-align:-8px;margin:0 2px;font-weight:700;line-height:1}
+.kur-ik svg{width:17px;height:17px}
+#kur-not{margin:0;color:var(--mut);font-size:14px;border-top:1px solid var(--ln);padding-top:14px}
+#kur-pencere .btn{width:100%}
 </style>
 </head>
 <body>
@@ -135,6 +161,7 @@ html.kilitli #giris{display:grid;min-height:100vh;min-height:100dvh;place-items:
  <button class="btn" id="ornek" title="Bu şablonu örnek veriye döndür"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 109-9 9.7 9.7 0 00-6.7 2.8L3 8"/><path d="M3 3v5h5"/></svg><span class="t">Örneğe dön</span></button>
  <button class="btn" id="paylas" hidden title="Telefonda Instagram, TikTok ya da WhatsApp'a gönder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span class="t">Paylaş</span></button>
  <button class="btn pri" id="indir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span id="indir-t">PNG indir</span></button>
+ <button class="btn" id="kur" hidden title="Ana ekrana ekle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 8v6M9 11h6"/></svg><span class="t">Ana ekrana ekle</span></button>
  <button class="btn" id="cikis" hidden title="Çıkış yap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span class="t">Çıkış</span></button>
 </claude-header>
 
@@ -250,6 +277,20 @@ html.kilitli #giris{display:grid;min-height:100vh;min-height:100dvh;place-items:
  </aside>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="kur-serit" hidden role="region" aria-label="Ana ekrana ekle">
+ <div class="mk"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6"><path d="M0 6l14 14M0 12l8 8M6 0l14 14M12 0l8 8M20 6L6 20M20 12l-8 8M14 0L0 14M8 0L0 8"/></svg></div>
+ <div class="kt"><b>Skor Ağı'nı ana ekrana ekle</b><small>Uygulama gibi tam ekran açılır.</small></div>
+ <button class="btn pri" id="kur-ekle" type="button">Ekle</button>
+ <button class="btn" id="kur-kapat" type="button" aria-label="Kapat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+<dialog id="kur-pencere" aria-labelledby="kur-baslik">
+ <form method="dialog">
+  <h2 id="kur-baslik">Ana ekrana ekle</h2>
+  <ol id="kur-adim"></ol>
+  <p id="kur-not"></p>
+  <button class="btn pri" value="tamam">Tamam</button>
+ </form>
+</dialog>
 
 <script>
 // Giriş ekranı. Not: bu kapı yalnızca bağlantıyı bulan sıradan ziyaretçiyi durdurur; sayfanın kodu GitHub'da açıktır.
@@ -279,6 +320,73 @@ html.kilitli #giris{display:grid;min-height:100vh;min-height:100dvh;place-items:
   hata.textContent = ""; $("#g-sifre").value = "";
   html.classList.remove("kilitli"); cikisGoster(); window.dispatchEvent(new Event("skoragi-acildi"));
  });
+})();
+</script>
+<script>
+// Ana ekrana ekleme: Android ve bilgisayarda tarayıcının kendi yükleme penceresi açılır, iPhone ve iPad'de adım adım tarif gösterilir.
+(function () {
+ const $ = (q) => document.querySelector(q);
+ if (window.claude && typeof window.claude.use === "function") return;
+ const guvenli = location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
+ if ("serviceWorker" in navigator && guvenli) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+ const ua = navigator.userAgent;
+ const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+ const android = /Android/i.test(ua), mobil = ios || android;
+ const uygulamaIci = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|TikTok|musical_ly|Bytedance|Snapchat|Twitter|LinkedInApp|\bLine\//i.test(ua);
+ const iosBaska = ios && /CriOS|FxiOS|EdgiOS|OPiOS|YaBrowser|DuckDuckGo/i.test(ua);
+ const kurulu = () => ["standalone", "fullscreen", "minimal-ui"].some((m) => matchMedia(`(display-mode: ${m})`).matches) || navigator.standalone === true;
+ if (kurulu()) return;
+ const KAPALI = "skoragi-kur-kapali", btn = $("#kur"), serit = $("#kur-serit"), pencere = $("#kur-pencere");
+ const kapatildi = () => { try { return Date.now() - Number(localStorage.getItem(KAPALI) || 0) < 30 * 864e5; } catch (e) { return false; } };
+ const kapatKaydet = () => { serit.hidden = true; try { localStorage.setItem(KAPALI, String(Date.now())); } catch (e) {} };
+ let istem = null, seritSayac = 0;
+ const goster = () => {
+  btn.hidden = false;
+  btn.querySelector(".t").textContent = mobil ? "Ana ekrana ekle" : "Uygulamayı yükle";
+  btn.title = mobil ? "Skor Ağı'nı telefonun ana ekranına ekle" : "Skor Ağı'nı bilgisayara uygulama olarak yükle";
+  if (mobil && !kapatildi() && !seritSayac) seritSayac = setTimeout(() => { if (!kurulu()) serit.hidden = false; }, 2000);
+ };
+ const ik = {
+  paylas: '<span class="kur-ik" aria-label="Paylaş simgesi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M7 10H6a2 2 0 00-2 2v7a2 2 0 002 2h12a2 2 0 002-2v-7a2 2 0 00-2-2h-1"/></svg></span>',
+  ekle: '<span class="kur-ik" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span>',
+  menu: '<span class="kur-ik" aria-label="üç nokta">⋮</span>', uc: '<span class="kur-ik" aria-label="üç nokta">•••</span>'
+ };
+ const talimat = () => {
+  let adim, not = "";
+  if (uygulamaIci) {
+   adim = [`Sağ üstteki ${ik.uc} ya da ${ik.menu} menüsüne dokun.`, `<b>Tarayıcıda aç</b> ya da <b>Dış tarayıcıda aç</b>'ı seç (${ios ? "Safari" : "Chrome"}).`, "Sayfa tarayıcıda açılınca <b>Ana ekrana ekle</b> düğmesine yeniden dokun."];
+   not = "Instagram ve TikTok'un içindeki tarayıcı ana ekrana ekleyemez; önce sayfayı tarayıcıda aç.";
+  } else if (ios) {
+   adim = [iosBaska ? `Adres çubuğunun yanındaki ${ik.paylas} <b>Paylaş</b> düğmesine dokun.` : `Safari'de ${ik.paylas} <b>Paylaş</b> düğmesine dokun. Görmüyorsan önce adres çubuğunun yanındaki ${ik.uc} düğmesine dokun.`,
+    `Listeden ${ik.ekle} <b>Ana Ekrana Ekle</b>'yi seç. Göremezsen listeyi aşağı kaydır ya da <b>Daha Fazla</b>'ya dokun.`,
+    "Web uygulaması olarak açma seçeneği çıkarsa açık bırak ve sağ üstteki <b>Ekle</b>'ye dokun."];
+   not = "Ana ekrandaki uygulama Safari'den ayrı çalışır: orada bir kez giriş yapman gerekir, Safari'deki taslaklar oraya taşınmaz.";
+  } else if (android) {
+   adim = [`Tarayıcının sağ üstündeki ${ik.menu} menüsüne dokun (Samsung İnternet'te alttaki ≡ menüsü).`, "<b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>'yi seç.", "Açılan pencerede <b>Yükle</b> ya da <b>Ekle</b>'ye dokun."];
+   not = "Zaten eklediysen ana ekrandaki Skor Ağı simgesinden açabilirsin.";
+  } else {
+   adim = ["Adres çubuğunun sağındaki yükleme simgesine ya da tarayıcı menüsüne tıkla.", "<b>Uygulamayı yükle</b>'yi seç."];
+   not = "Chrome ve Edge bu özelliği destekler.";
+  }
+  $("#kur-adim").innerHTML = adim.map((a) => `<li><span>${a}</span></li>`).join("");
+  $("#kur-not").textContent = not; $("#kur-not").hidden = !not;
+  if (typeof pencere.showModal === "function") { if (!pencere.open) pencere.showModal(); } else pencere.setAttribute("open", "");
+ };
+ const ac = async () => {
+  kapatKaydet();
+  if (istem) {
+   const e = istem; istem = null;
+   try { await e.prompt(); const r = await e.userChoice; if (r && r.outcome === "accepted") btn.hidden = true; } catch (er) { talimat(); }
+   return;
+  }
+  talimat();
+ };
+ addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); istem = e; goster(); });
+ addEventListener("appinstalled", () => { istem = null; btn.hidden = true; serit.hidden = true; });
+ btn.addEventListener("click", ac);
+ $("#kur-ekle").addEventListener("click", ac);
+ $("#kur-kapat").addEventListener("click", kapatKaydet);
+ if (mobil) goster();
 })();
 </script>
 <script>
