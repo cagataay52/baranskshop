@@ -23,7 +23,10 @@ Spor sayfası için Instagram ve TikTok gönderileri hazırlayan editör. Tek do
 - **Lige göre puan tablosu bölgeleri:** Süper Lig, TFF 1. Lig, Premier Lig, La Liga, Serie A, Bundesliga, Ligue 1 ve UEFA lig aşaması (1-8 son 16, 9-24 play-off, 25-36 elendi) şablonları renkli bölgeleri ve açıklamayı doldurur; sonra elle değiştirilebilir. Kupa şampiyonu ilk dörtte bitirirse Avrupa bölgeleri kayabilir; bunu elle düzelt.
 - **Hikâye çıkartma alanı:** 9:16 boyutunda içerik yukarı ya da aşağı kayar, Instagram anket veya soru çıkartması için boşluk kalır. Kesikli çerçeve yalnızca önizlemede görünür, görsele çıkmaz.
 - **Filigran:** köşede ya da çapraz tekrar eden hafif kullanıcı adı veya logo; görünürlüğü ayarlanabilir.
-- Renk temaları: Süper Lig, Şampiyonlar Ligi, Avrupa Ligi, Konferans Ligi, Premier Lig, La Liga, Serie A, Bundesliga, Ligue 1, A Milli Takım, Türkiye Kupası, Basketbol
+- Renk temaları (listede üç grup):
+  - **Genel:** Skor Ağı (turuncu-siyah) ve **Açık (beyaz)**. Açık temada zemin beyaz, yazılar ve çizgiler koyu olur; fotoğraf, hazır zemin ve filigran da buna uyar.
+  - **Turnuva:** Süper Lig, Şampiyonlar Ligi, Avrupa Ligi, Konferans Ligi, Premier Lig, La Liga, Serie A, Bundesliga, Ligue 1, A Milli Takım, Türkiye Kupası, Basketbol.
+  - **Kulüp:** Galatasaray, Fenerbahçe, Beşiktaş, Trabzonspor ve **Özel renkler**. Kulüp teması seçilince sağ üst etiket kulübün adıyla başlar. Özel renklerde zemin ve vurgu rengini kendin seçersin (ör. kendi takımının renkleri); seçim kaydedilir ve taslaklarla birlikte saklanır.
 - Gerçek logolar (toplam 77): 2026-27 Süper Lig'in 18 kulübü, 1. Lig'in 20 kulübü, bilinen 2. Lig kulüpleri (Adana Demirspor, Ankaragücü, Eskişehirspor, Altay vb.), büyük Avrupa kulüpleri ve A Milli Takım. Tarayıcı Wikipedia'dan yükler, Marka bölümünden kapatılabilir. Logo yüklenemezse takım renkleriyle arma çizilir.
 - Takım adı Türkçe karakter olmadan ya da "FK, SK" gibi eklerle yazılsa da tanınır: "Corum FK", "Amed SK", "BB Erzurumspor", "Keciorengucu" doğru logoyu bulur.
 - Kendi yüklediğin logo her zaman önce gelir ve bütün şablonlarda kullanılır.
