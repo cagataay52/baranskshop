@@ -37,8 +37,23 @@ Spor sayfası için Instagram ve TikTok gönderileri hazırlayan editör. Tek do
 - Geri al (Ctrl+Z), örneğe dön, tarayıcıda otomatik kayıt
 - PNG olarak dışa aktarma
 
+## Canlı veri: TFF (Süper Lig ve 1. Lig)
+"Canlı veri" bölümünde kaynak varsayılan olarak **TFF**'dir; anahtar gerekmez ve güncel sezonu verir. Tek tuşla dolanlar:
+- Puan tablosu (bölge renkleriyle), haftanın sonuçları (günlere ayrılmış), sıradaki haftanın programı (gün ve saatiyle)
+- Gol krallığı (ilk 10), zirve yarışı (ilk 4, son 5 maçlık form, sıradaki 3 maç, kalan hafta)
+- Maç günü ve skor tahmini: bu haftanın maçlarından birini seç; takımlar, tarih, saat ve stadyum dolar
+- Maç sonucu: son oynanan maçlardan birini seç; skor, ilk yarı skoru, goller (dakika, penaltı, kendi kalesine) ve stadyum dolar
+
+Nasıl çalışır:
+- GitHub'daki "TFF verisi" işi (`.github/workflows/tff-veri.yml`) Türkiye saatiyle 09.00 - 01.00 arası yarım saatte bir TFF'nin sitesini okur ve `skor-agi/veri/tff.json` dosyasına yazar. Veri değişmediyse dosyaya dokunmaz. Hemen güncellemek için GitHub'da Actions → TFF verisi → Run workflow.
+- Okuyan betik `skor-agi/veri/tff-cek.mjs`. İlk çalışmada yaklaşık 40 sayfa, sonraki her çalışmada genelde 4 sayfa okur; biten maçların ayrıntısını bir kez alır.
+- Yalnızca bilgi alınır (skor, puan, tarih, gol atan, stadyum); TFF'nin fotoğraf, logo ve yazıları alınmaz. TFF'nin telif notu siteyi kişisel ve ticari olmayan kullanıma açıyor.
+- Oyuncu adları TFF'deki resmî tam addan kısaltılır ("MASON WILL JOHN GREENWOOD" → "M. Greenwood"); arada düzeltmek gerekebilir. Sponsorlu takım adları ("TÜMOSAN KONYASPOR") editördeki adlara çevrilir.
+- TFF istatistik, ilk 11 dizilişi, anlık olay ve oyuncu puanı yayımlamaz; bu şablonlar için kaynağı API-Football yap ya da elle doldur. Yayın kanalı da TFF'de yok, elle eklenir.
+- TFF sitesinin düzeni değişirse iş hata verir ve son veri olduğu gibi kalır; o zaman betiğin güncellenmesi gerekir.
+
 ## Canlı veri (API-Football)
-Editörü normal bir tarayıcıda (GitHub Pages) açıp "Canlı veri" bölümüne API-Football anahtarını gir. Anahtar yalnızca o tarayıcıda saklanır.
+Diğer ligler için "Canlı veri" bölümünde kaynağı API-Football yap ve anahtarını gir. Anahtar yalnızca o tarayıcıda saklanır.
 - Puan tablosu: Avrupa ve küme düşme bölgeleriyle birlikte
 - Son haftanın sonuçları, sıradaki haftanın programı (İstanbul saatiyle)
 - Gol krallığı
